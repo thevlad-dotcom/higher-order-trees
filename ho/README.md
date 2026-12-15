@@ -248,8 +248,9 @@ may be built on the solution itself.
 - `CallccK.v`: in the continuation monad, `abort` (`abortC`), the escape
   d |-> abort (k d) (`abortk`) and call/cc, F k k (`cont_callcck`); a
   body that ignores k is unchanged (`cont_callcck_const`), a body that
-  ends with the escape is unchanged (`cont_callcck_esc`); bind after a
-  abort is the abort (`cont_abort_bind`); call/cc is continuous in its
+  ends with the escape is unchanged (`cont_callcck_esc`); bind after an
+  abort is the abort (`cont_abort_bind`); a body that aborts with k d makes
+  call/cc return d (`cont_callcck_abort`); call/cc is continuous in its
   argument (`cont_callcck_continuous`), so it is an element of the
   continuation monad with results Cont_V D and values [D -> V]
   (`callcc_elem`).
