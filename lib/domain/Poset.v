@@ -387,6 +387,7 @@ Record Poset_ISOMORPHISM (P1 P2 : Poset)  : Type :=
 
 Definition Poset_ISOMORPHISM_refl (P: Poset) :
   Poset_ISOMORPHISM P P. 
+Proof.
 unshelve econstructor.
 -
  exact (BIJECTION_refl P).
@@ -397,6 +398,7 @@ unshelve econstructor.
 Defined.
 
 Definition Poset_ISOMORPHISM_sym (P1 P2 : Poset) (Hi :Poset_ISOMORPHISM P1 P2): Poset_ISOMORPHISM P2 P1.  
+Proof.
 unshelve econstructor.
 - 
   apply BIJECTION_sym.
@@ -412,6 +414,7 @@ Defined.
 Definition Poset_ISOMORPHISM_trans  (P1 P2 P3: Poset) 
   (Hi1: Poset_ISOMORPHISM P1 P2)(Hi2:Poset_ISOMORPHISM P2 P3):
   Poset_ISOMORPHISM P1 P3.
+Proof.
 unshelve econstructor.
 -
   apply BIJECTION_trans with (Y := P2).
@@ -770,6 +773,7 @@ Qed.
 Lemma monotonic_on_directed{P1 P2:Poset}: 
 forall (S : Setof P1) (f : P1 -> P2), is_monotonic_on f S -> 
   is_directed S -> is_directed (fmap S f).
+  Proof.
   intros S f Hmono Hd ; split.
   -   
     intro Hne ; destruct Hd as (Hne' & _); apply Hne'.

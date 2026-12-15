@@ -425,6 +425,7 @@ Qed.
 
 Lemma is_bijective_inverse  {X Y : Type} (f : X -> Y) :
     is_bijective f -> {f' : Y -> X | (f ° f') = id /\ (f' ° f) = id}.
+Proof.
 intros (Hi & Hs).
 unshelve eexists.
 -
@@ -545,6 +546,7 @@ Qed.
 
 
 Definition BIJECTION_refl (X : Type) : BIJECTION X X.
+Proof.
 unshelve econstructor.
 -
   exact id.
@@ -557,6 +559,7 @@ unshelve econstructor.
 Defined.
 
 Definition BIJECTION_sym (X Y : Type) (b : BIJECTION X Y) : BIJECTION Y X.
+Proof.
 unshelve econstructor.  
 -
   exact (from b).
@@ -572,6 +575,7 @@ Defined.
 
 Definition BIJECTION_trans (X Y Z: Type)
   (b1 : BIJECTION X Y) (b2 : BIJECTION Y Z) : BIJECTION X Z.
+Proof.
 unshelve econstructor.
 -
   exact ((to b2) ° (to b1)).

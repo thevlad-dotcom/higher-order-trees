@@ -226,9 +226,9 @@ Qed.
 End StateLogic.
 
 (* arguments as before the move to DCPOs *)
-Arguments iter_post V E v Q.
+Arguments iter_post V E v Q : assert.
 Arguments state_post [V] [S] D [E] k Q.
 Arguments state_post_apply [V] [S] D [E] k Q x s.
 Arguments wp_post [V] D [E] k Q.
 Arguments wp_post_apply [V] D [E] k Q x.
-Arguments wp_ret V D x Q.
+Arguments wp_ret V D x Q : assert.

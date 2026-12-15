@@ -198,6 +198,7 @@ Arguments from_comm {_} _ _ _.
 
 Definition poset_iso_dcpo_iso{P1 P2: DCPO}: Poset_ISOMORPHISM P1 P2 ->
 DCPO_ISOMORPHISM P1 P2.
+Proof.
 intro Hi.
 unshelve econstructor.
 -
@@ -212,6 +213,7 @@ Defined.
 
 
 Definition DCPO_ISOMORPHISM_refl (P: DCPO) :  DCPO_ISOMORPHISM P P. 
+Proof.
 unshelve econstructor.
 -
  exact (Poset_ISOMORPHISM_refl P).
@@ -227,6 +229,7 @@ Defined.
 
 Definition DCPO_ISOMORPHISM_sym  (P1 P2: DCPO) :
   DCPO_ISOMORPHISM P1 P2 -> DCPO_ISOMORPHISM P2 P1.
+Proof.
 intros (iso , Hc1 , Hc2).  
 unshelve econstructor.
 -
@@ -242,6 +245,7 @@ Defined.
 Definition DCPO_ISOMORPHISM_trans  (P1 P2 P3: DCPO) :
   DCPO_ISOMORPHISM P1 P2 -> DCPO_ISOMORPHISM P2 P3 -> 
   DCPO_ISOMORPHISM P1 P3.
+Proof.
 intros (iso1 , Hc1, Hc'1) (iso2, Hc2, Hc'2).
 unshelve econstructor.
 -
@@ -497,6 +501,7 @@ Qed.
 
 Definition dcpo_from_poset_sig{P:DCPO}{Q:Poset}(I:Poset_ISOMORPHISM P Q)
 : {D:DCPO & @dcpo_poset D = Q & DCPO_ISOMORPHISM P D}.
+Proof.
 unshelve eexists {|dcpo_poset := Q; 
 lub := fun S Hd => proj1_sig (lub_iso_poset I _ Hd)|}.
 -

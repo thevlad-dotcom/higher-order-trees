@@ -239,10 +239,10 @@ End Continuation.
 
 (* arguments as before the move to DCPOs *)
 Arguments cont_bind_strict [V] D [E] k.
-Arguments cont_esc V D E q.
-Arguments cont_esc1 V D E q d.
+Arguments cont_esc V D E q : assert.
+Arguments cont_esc1 V D E q d : assert.
 Arguments cont_esc1_continuous V D E q [S] Hd.
-Arguments cont_esc_at V D E q d q'.
+Arguments cont_esc_at V D E q d q' : assert.
 Arguments cont_ret_left [V] D [E] a k.
 Arguments inner [V] D [E] k q.
 Arguments inner_cont [V] D [E] k q [S] Hd.

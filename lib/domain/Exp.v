@@ -146,6 +146,7 @@ Definition support{A B:Type}(f: A -> B)(b:B) : Setof A :=
 Lemma apply_exp_cont
 {A:Type}{B:DCPO}(a:A):
 is_continuous (P1 := EXP_DCPO _ _) (fun f : EXP A B => f a).
+Proof.
 intros T HdT.
 assert  (Hd: is_directed (P := B)
 (fmap T

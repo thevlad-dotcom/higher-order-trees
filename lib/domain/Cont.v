@@ -99,6 +99,7 @@ Arguments cont {_} {_} _.
 
 Lemma CONT_equal{A B : DCPO}(c1 c2 : CONT A B):
  c1.(fonc) = c2.(fonc) -> c1 = c2.
+ Proof.
  intros Heq.
  destruct c1; destruct c2.
  cbn in Heq; subst.
