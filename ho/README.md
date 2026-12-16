@@ -160,7 +160,7 @@ State and the logic.
   `dput`); a set of states as a discrete DCPO, and conversions to and
   from functions on the set (`toSet`, `ofSet`).
 - `DStateWp.v`: weakest preconditions in `DSN` (`dstate_wp`), with the
-  rules for return, bind and monotonicity.
+  rules for the undefined computation, return, bind and monotonicity.
 - `DITWp.v`: weakest preconditions for the trees over any signature,
   given a continuous interpretation of each operation into `DSN`
   (`dowp`), with the rules for the least tree, return, trigger, bind,

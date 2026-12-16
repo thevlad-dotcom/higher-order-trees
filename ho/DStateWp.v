@@ -22,6 +22,13 @@ Proof.
 reflexivity.
 Qed.
 
+(* the undefined computation gives the least observation *)
+Lemma dstate_wp_bot (D : DCPO) (Q : CONT (DS D) V) (s : St) :
+dstate_wp D bot Q s = bot.
+Proof.
+reflexivity.
+Qed.
+
 (* the postcondition (x, s) => dstate_wp (k x) Q s *)
 Definition dstate_post (D E : DCPO) (k : CONT D (SM E))
 (Q : CONT (DS E) V) : CONT (DS D) V :=
