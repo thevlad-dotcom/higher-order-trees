@@ -92,6 +92,76 @@ Proof.
   apply (CONT_equal (A := CONT_DCPO D V) (B := V)). reflexivity.
 Qed.
 
+(* the body k |-> G (escape of k) *)
+Definition esc_argk (D E : DCPO) (V : CPO)
+  (G : CONT (CONT_DCPO D (cont_functor V E)) (cont_functor V D))
+  : CONT (CONT_DCPO D V) (cont_functor V D) :=
+  Build_CONT (CONT_DCPO D V) (cont_functor V D)
+    (fun k => fonc G (@cont_esc V D E k))
+    (comp_is_continuous (P1 := CONT_DCPO D V)
+       (P2 := CONT_DCPO D (cont_functor V E)) (P3 := cont_functor V D)
+       (fonc G) (@cont_esc V D E) (cont G) (@cont_esc_continuous V D E)).
+
+(* call/cc with escape functions, from call/cc with continuations *)
+Lemma cont_callcc_from_callcck (D E : DCPO) (V : CPO)
+  (G : CONT (CONT_DCPO D (cont_functor V E)) (cont_functor V D)) :
+  @cont_callcc V D E G = cont_callcck D V (esc_argk D E V G).
+Proof.
+  apply (CONT_equal (A := CONT_DCPO D V) (B := V)). reflexivity.
+Qed.
+
+(* the continuation of an escape function: d |-> e d (cst bot) *)
+Definition contk_of1 (D E : DCPO) (V : CPO)
+  (e : CONT D (cont_functor V E)) : CONT D V :=
+  Build_CONT D V
+    (fun d => fonc (fonc e d : CONT (CONT_DCPO E V) V) (cstC E V bot))
+    (comp_is_continuous (P1 := D) (P2 := cont_functor V E) (P3 := V)
+       (fun m : CONT (CONT_DCPO E V) V => fonc m (cstC E V bot))
+       (fonc e) (@eval_is_continuous_snd (CONT_DCPO E V) V (cstC E V bot))
+       (cont e)).
+
+Lemma contk_of1_continuous (D E : DCPO) (V : CPO) :
+  is_continuous (P1 := CONT_DCPO D (cont_functor V E))
+    (P2 := CONT_DCPO D V) (contk_of1 D E V).
+Proof.
+  apply (@fonc_enough_for_cont (CONT_DCPO D (cont_functor V E)) D V).
+  apply (@exp_is_continuous (CONT_DCPO D (cont_functor V E)) D V).
+  intro d.
+  exact (comp_is_continuous (P1 := CONT_DCPO D (cont_functor V E))
+    (P2 := cont_functor V E) (P3 := V)
+    (fun m : CONT (CONT_DCPO E V) V => fonc m (cstC E V bot))
+    (fun e : CONT D (cont_functor V E) => fonc e d)
+    (@eval_is_continuous_snd (CONT_DCPO E V) V (cstC E V bot))
+    (@eval_is_continuous_snd D (cont_functor V E) d)).
+Qed.
+
+(* the escape function of k has continuation k *)
+Lemma contk_of1_esc (D E : DCPO) (V : CPO) (k : CONT D V) :
+  contk_of1 D E V (@cont_esc V D E k) = k.
+Proof.
+  apply (CONT_equal (A := D) (B := V)). reflexivity.
+Qed.
+
+(* the body e |-> F (continuation of e) *)
+Definition contk_arg (D E : DCPO) (V : CPO)
+  (F : CONT (CONT_DCPO D V) (cont_functor V D))
+  : CONT (CONT_DCPO D (cont_functor V E)) (cont_functor V D) :=
+  Build_CONT (CONT_DCPO D (cont_functor V E)) (cont_functor V D)
+    (fun e => fonc F (contk_of1 D E V e))
+    (comp_is_continuous (P1 := CONT_DCPO D (cont_functor V E))
+       (P2 := CONT_DCPO D V) (P3 := cont_functor V D)
+       (fonc F) (contk_of1 D E V) (cont F) (contk_of1_continuous D E V)).
+
+(* call/cc with continuations, from call/cc with escape functions *)
+Lemma cont_callcck_from_callcc (D E : DCPO) (V : CPO)
+  (F : CONT (CONT_DCPO D V) (cont_functor V D)) :
+  cont_callcck D V F = @cont_callcc V D E (contk_arg D E V F).
+Proof.
+  apply (CONT_equal (A := CONT_DCPO D V) (B := V)).
+  apply functional_extensionality. intro k. cbn.
+  rewrite (contk_of1_esc D E V k). reflexivity.
+Qed.
+
 (* call/cc is continuous in its argument *)
 Lemma cont_callcck_continuous (D : DCPO) (V : CPO) :
 is_continuous (P1 := CONT_DCPO (CONT_DCPO D V) (cont_functor V D))

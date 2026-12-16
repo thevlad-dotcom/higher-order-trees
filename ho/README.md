@@ -250,7 +250,9 @@ may be built on the solution itself.
   body that ignores k is unchanged (`cont_callcck_const`), a body that
   ends with the escape is unchanged (`cont_callcck_esc`); bind after an
   abort is the abort (`cont_abort_bind`); a body that aborts with k d makes
-  call/cc return d (`cont_callcck_abort`); call/cc is continuous in its
+  call/cc return d (`cont_callcck_abort`); this call/cc and the one whose
+  argument takes an escape function are definable from each other
+  (`cont_callcc_from_callcck`, `cont_callcck_from_callcc`); call/cc is continuous in its
   argument (`cont_callcck_continuous`), so it is an element of the
   continuation monad with results Cont_V D and values [D -> V]
   (`callcc_elem`).
