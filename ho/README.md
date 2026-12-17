@@ -302,7 +302,8 @@ may be built on the solution itself.
 - `CallccKCond.v`: equations 1 to 5 of call/cc and its conditional
   equation, congruent bodies giving congruent call/cc (`ccbody`); they hold
   in the denotation (`cceqs_sound`, `ccbody_sound`); the congruence
-  (`cccong`), its soundness and completeness (`cccong_iff_ev`).
+  (`cccong`), its soundness, the normal form of every tree (`cccong_normal`)
+  and completeness (`cccong_iff_ev`).
 - `ContEmbed.v`: every monad M embeds in the continuation monad with results
   in M A, by binding to the continuation (`emb`); an interpretation of trees
   in M thus gives generic effects in that continuation monad (`tau_of`), whose

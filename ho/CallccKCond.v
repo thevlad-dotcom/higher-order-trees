@@ -150,6 +150,13 @@ induction H as [E m1 m2 HR | E m | E m1 m2 _ IH | E m1 m2 m3 _ IH1 _ IH2 |
 - now apply (condcong_lub TM cccond E S1 S2 Hd1 Hd2 Rel).
 Qed.
 
+(* every tree is congruent to call/cc of a body that aborts with its denotation *)
+Theorem cccong_normal (m : PR) :
+cccong D m (ccT (nbodyO D ansA A2 GL2 GB2 tauE m)).
+Proof.
+apply ccO_cccong. apply (ccO_normal D ansA A2 GL2 GB2 tauE).
+Qed.
+
 (* completeness: trees with the same denotation are congruent *)
 Theorem cccong_iff_ev (m1 m2 : PR) :
 cccong D m1 m2 <-> forall kappa, ev m1 kappa = ev m2 kappa.
