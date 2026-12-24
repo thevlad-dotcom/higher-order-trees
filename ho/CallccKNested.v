@@ -22,8 +22,6 @@ Local Abbreviation TP := (T12 ccop A2 (ccGL U ansT) (ccGB U) GL2 GB2 U).
 Local Abbreviation TT := (@dcpo_cpo TP).
 Local Abbreviation ST := (GSigT SA GL GB U).
 Local Abbreviation PR := (Compat.itree ST U).
-Local Abbreviation toT := (gof_tree SA GL GB U).
-Local Abbreviation toTC := (gfoldTC SA GL GB U).
 Local Abbreviation R := (pob ansT TP).
 Local Abbreviation RVT := (RV U ansT A2 GL2 GB2).
 Local Abbreviation KD := (CONT_DCPO U R).
@@ -105,23 +103,21 @@ rewrite !E. apply propositional_extensionality. tauto.
 Qed.
 
 (* B k k' = abort (k tt /\ k' tt) *)
-Definition thrA (k k' : CONT U R) : TT := toT (abortK (fonc k tt /\ fonc k' tt)).
+Definition thrA (k k' : CONT U R) : TT := (abortK (fonc k tt /\ fonc k' tt)).
 
 Lemma and_tt_cont (f : KD -> CONT U R) (g : KD -> CONT U R) :
 is_continuous (P1 := KD) (P2 := KD) f -> is_continuous (P1 := KD) (P2 := KD) g ->
 is_continuous (P1 := KD) (P2 := TT)
-  (fun k => toT (abortK (fonc (f k) tt /\ fonc (g k) tt))).
+  (fun k => (abortK (fonc (f k) tt /\ fonc (g k) tt))).
 Proof.
 intros Hf Hg.
-exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) toT
-  (fun k => abortK (fonc (f k) tt /\ fonc (g k) tt)) (cont toTC)
-  (comp_is_continuous (P1 := KD) (P2 := R) (P3 := PR) abortK
+exact (comp_is_continuous (P1 := KD) (P2 := R) (P3 := PR) abortK
      (fun k => fonc (f k) tt /\ fonc (g k) tt) (cont abortKC)
      (CallccKMove.and_continuous KD (fun k => fonc (f k) tt) (fun k => fonc (g k) tt)
         (comp_is_continuous (P1 := KD) (P2 := KD) (P3 := R)
            (fun k => fonc k tt) f (eval_at_continuous U R tt) Hf)
         (comp_is_continuous (P1 := KD) (P2 := KD) (P3 := R)
-           (fun k => fonc k tt) g (eval_at_continuous U R tt) Hg)))).
+           (fun k => fonc k tt) g (eval_at_continuous U R tt) Hg))).
 Qed.
 
 Definition hI (k : CONT U R) : HD :=
@@ -137,14 +133,12 @@ exact (and_tt_cont (fun k => k) (fun _ => k')
 Qed.
 
 (* the outer body: k |-> callcc (k' |-> B k k') *)
-Lemma hN_cont : is_continuous (P1 := KD) (P2 := TT) (fun k => toT (ccT (hI k))).
+Lemma hN_cont : is_continuous (P1 := KD) (P2 := TT) (fun k => (ccT (hI k))).
 Proof.
-exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) toT
-  (fun k => ccT (hI k)) (cont toTC)
-  (comp_is_continuous (P1 := KD) (P2 := HD) (P3 := PR) ccT hI (cont ccC) hI_cont)).
+exact (comp_is_continuous (P1 := KD) (P2 := HD) (P3 := PR) ccT hI (cont ccC) hI_cont).
 Qed.
 
-Definition hN : HD := @Build_CONT KD TT (fun k => toT (ccT (hI k))) hN_cont.
+Definition hN : HD := @Build_CONT KD TT (fun k => (ccT (hI k))) hN_cont.
 
 (* the collapsed body: k |-> B k k *)
 Definition hD : HD :=
@@ -158,9 +152,8 @@ Definition rhsN : PR := ccT hD.
 
 (* in the standard semantics, the two sides are equal *)
 Local Abbreviation ev := (CallccKGen.ev U ansT A2 GL2 GB2 tauE).
-Local Abbreviation evT := (CallccKGen.evT U ansT A2 GL2 GB2 tauE).
 
-Lemma ev_ccT (h : HD) (kappa : CONT U R) : ev (ccT h) kappa = evT (fonc h kappa) kappa.
+Lemma ev_ccT (h : HD) (kappa : CONT U R) : ev (ccT h) kappa = ev (fonc h kappa) kappa.
 Proof.
 rewrite (CallccKGen.ccT_callccK U ansT A2 GL2 GB2),
   (CallccKGen.ev_callcc U ansT A2 GL2 GB2 tauE),
@@ -171,13 +164,13 @@ Qed.
 Theorem nested_true (kappa : CONT U R) : ev lhsN kappa = ev rhsN kappa.
 Proof.
 unfold lhsN, rhsN. rewrite !ev_ccT.
-change (ev (ccT (hI kappa)) kappa = evT (thrA kappa kappa) kappa).
+change (ev (ccT (hI kappa)) kappa = ev (thrA kappa kappa) kappa).
 rewrite ev_ccT. reflexivity.
 Qed.
 
 (* in the model, they differ *)
 Local Abbreviation evS := (ev_S U ansT A2 GL2 GB2 tauE SCm).
-Local Abbreviation evTS := (evT_S U ansT A2 GL2 GB2 tauE SCm).
+Local Abbreviation evTS := (ev_S U ansT A2 GL2 GB2 tauE SCm).
 
 Lemma evS_ccT (h : HD) (kappa : CONT U R) :
 evS (ccT h) kappa =

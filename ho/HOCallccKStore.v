@@ -37,8 +37,8 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 
 (* escape functions and stores, results, continuations *)
 Local Abbreviation ED := (CONT_DCPO D TT).
@@ -153,10 +153,8 @@ end.
 (* the generic development, at this signature *)
 Definition evC : CONT TT (CONT_DCPO KD R) :=
 CallccKGen.evC D ansA A2 GL2 GB2 tauSO.
-Definition evT (t : TT) (kappa : CONT D R) : R :=
-CallccKGen.evT D ansA A2 GL2 GB2 tauSO t kappa.
-Definition ev (m : PR) (kappa : CONT D R) : R :=
-CallccKGen.ev D ansA A2 GL2 GB2 tauSO m kappa.
+Definition ev (t : TT) (kappa : CONT D R) : R :=
+CallccKGen.ev D ansA A2 GL2 GB2 tauSO t kappa.
 Definition evk (k : CONT D PR) (kappa : CONT D R) : CONT D R :=
 CallccKGen.evk D ansA A2 GL2 GB2 tauSO k kappa.
 Definition thrC : CONT R TT := CallccKGen.thrC D ansA A2 GL2 GB2.
@@ -229,7 +227,7 @@ reflexivity.
 Qed.
 
 Lemma ev_callcc (h : CONT KD TT) (k : CONT D PR) (kappa : CONT D R) :
-ev (callccK h k) kappa = evT (fonc h (evk k kappa)) (evk k kappa).
+ev (callccK h k) kappa = ev (fonc h (evk k kappa)) (evk k kappa).
 Proof.
 exact (CallccKGen.ev_callcc D ansA A2 GL2 GB2 tauSO h k kappa).
 Qed.
@@ -252,19 +250,19 @@ exact (CallccKGen.evM_ev_at D ansA A2 GL2 GB2 tauSO m kappa).
 Qed.
 
 Theorem evM_put (e : CONT D TT) :
-evM U (trigger SA LT BT (inr (inl Put)) e) = putM1 e.
+evM U (trigger SA FLT FBT (inr (inl Put)) e) = putM1 e.
 Proof.
 exact (CallccKGen.evM_E D ansA A2 GL2 GB2 tauSO (inl Put) e).
 Qed.
 
 Theorem evM_get :
-evM (BT (inr (inl Get))) (trigger SA LT BT (inr (inl Get)) tt) = getM1 tt.
+evM (BT (inr (inl Get))) (trigger SA FLT FBT (inr (inl Get)) tt) = getM1 tt.
 Proof.
 exact (CallccKGen.evM_E D ansA A2 GL2 GB2 tauSO (inl Get) tt).
 Qed.
 
 Theorem evM_print (n : nat) :
-evM U (trigger SA LT BT (inr (inr CPrint)) n) = printM1 n.
+evM U (trigger SA FLT FBT (inr (inr CPrint)) n) = printM1 n.
 Proof.
 exact (CallccKGen.evM_E D ansA A2 GL2 GB2 tauSO (inr CPrint) n).
 Qed.
@@ -273,25 +271,25 @@ Qed.
 Definition hdO (a : sA OutSig) :
 CONT (sL OutSig a) (G_monad SA GL GB D (sB OutSig a)) :=
 @Build_CONT (sL OutSig a) (G_monad SA GL GB D (sB OutSig a))
-  (trigger SA LT BT (inr (inr CPrint)))
-  (@trigger_continuous SA LT BT (inr (inr CPrint))).
+  (trigger SA FLT FBT (inr (inr CPrint)))
+  (@trigger_continuous SA FLT FBT (inr (inr CPrint))).
 
 (* the injection of the output trees into the programs *)
 Definition injO : MONAD_MORPHISM (Compat.itree_monad OutSig) (G_monad SA GL GB D) :=
-interp_mor (sA OutSig) (sL OutSig) (sB OutSig) (G_monad SA GL GB D) hdO.
+interp_mor (sA OutSig) (sLf OutSig) (sBf OutSig) (G_monad SA GL GB D) hdO.
 
 Definition injOC (A : DCPO) : CONT (Compat.itree OutSig A) (Compat.itree ST A) :=
-HO.Free.interp (sA OutSig) (sL OutSig) (sB OutSig) (G_monad SA GL GB D) hdO A.
+HO.Free.interp (sA OutSig) (sLf OutSig) (sBf OutSig) (G_monad SA GL GB D) hdO A.
 
 Lemma injO_bot (A : DCPO) : injO A (fbot OutSig A) = fbot ST A.
 Proof.
-exact (interp_strict (sA OutSig) (sL OutSig) (sB OutSig) (G_monad SA GL GB D)
+exact (interp_strict (sA OutSig) (sLf OutSig) (sBf OutSig) (G_monad SA GL GB D)
   hdO A).
 Qed.
 
 Lemma injO_pure (A : DCPO) (y : A) : injO A (pure OutSig A y) = pure ST A y.
 Proof.
-exact (interp_ret (sA OutSig) (sL OutSig) (sB OutSig) (G_monad SA GL GB D)
+exact (interp_ret (sA OutSig) (sLf OutSig) (sBf OutSig) (G_monad SA GL GB D)
   hdO A y).
 Qed.
 
@@ -300,7 +298,7 @@ injO A (impureC OutSig A tt n k) =
 impureC ST A (inr (inr CPrint)) n (ccomp (injOC A) k).
 Proof.
 etransitivity;
-  [exact (interp_mor_vis (sA OutSig) (sL OutSig) (sB OutSig)
+  [exact (interp_mor_vis (sA OutSig) (sLf OutSig) (sBf OutSig)
      (G_monad SA GL GB D) hdO A tt n k) | ].
 symmetry. exact (CallccKGen.impureC_trig D ansA A2 GL2 GB2 A (inr (inr CPrint))
   n (ccomp (injOC A) k)).
@@ -313,12 +311,9 @@ Proof.
 apply (comp_is_continuous (P1 := PR) (P2 := R) (P3 := OUT)
   (fun X : CONT ED OUT => fonc X s) (fun m => ev m kappa)
   (eval_at_continuous ED OUT s)).
-exact (comp_is_continuous (P1 := PR) (P2 := TT) (P3 := R)
-  (fun t => evT t kappa) toT
-  (comp_is_continuous (P1 := TT) (P2 := CONT_DCPO KD R) (P3 := R)
+exact (comp_is_continuous (P1 := TT) (P2 := CONT_DCPO KD R) (P3 := R)
      (fun y : CONT KD R => fonc y kappa) (fonc evC)
-     (eval_at_continuous KD R kappa) (cont evC))
-  (cont (gfoldTC SA GL GB D))).
+     (eval_at_continuous KD R kappa) (cont evC)).
 Qed.
 
 (* the results of the programs k y from the store s *)
@@ -358,7 +353,7 @@ apply (itree_eq_ind OutSig A OUT
   rewrite injO_node, !fbind_impureC, evs_print_node.
   change (print D n (evs (fbind (injO A (fonc k' tt)) k) kappa s) =
     impureC OutSig D tt n
-      (ccomp (bindC (sA OutSig) (sL OutSig) (sB OutSig) A D
+      (ccomp (bindC (sA OutSig) (sLf OutSig) (sBf OutSig) A D
          (evsk A k kappa s)) k')).
   rewrite IH. unfold print. f_equal.
   apply CONT_equal. extensionality u. destruct u. reflexivity.
@@ -388,22 +383,18 @@ Qed.
 (* the body: store d |-> abort (k d), then return y *)
 Lemma putB_continuous (y : D) :
 is_continuous (P1 := KD) (P2 := TT)
-  (fun k : CONT D R => toT (putK (ccomp thrC k) (pure ST D y))).
+  (fun k : CONT D R => (putK (ccomp thrC k) (pure ST D y))).
 Proof.
-exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) toT
-  (fun k : CONT D R =>
-     impureC ST D (inr (inl Put)) (ccomp thrC k) (cstC U PR (pure ST D y)))
-  (cont (gfoldTC SA GL GB D))
-  (comp_is_continuous (P1 := KD) (P2 := ED) (P3 := PR)
+exact (comp_is_continuous (P1 := KD) (P2 := ED) (P3 := PR)
      (fun e : CONT D TT =>
         impureC ST D (inr (inl Put)) e (cstC U PR (pure ST D y)))
      (fun k : CONT D R => ccomp thrC k)
      (impureC_continuous_u ST D (inr (inl Put)) (cstC U PR (pure ST D y)))
-     (ccomp_continuous_arg D R TT thrC))).
+     (ccomp_continuous_arg D R TT thrC)).
 Qed.
 
 Definition putB (y : D) : CONT KD TT :=
-@Build_CONT KD TT (fun k : CONT D R => toT (putK (ccomp thrC k) (pure ST D y)))
+@Build_CONT KD TT (fun k : CONT D R => (putK (ccomp thrC k) (pure ST D y)))
   (putB_continuous y).
 
 (* the continuation y |-> put f; return y *)
@@ -437,15 +428,15 @@ Qed.
 (* calling that stored escape function on v runs K v instead *)
 Lemma evs_get_esc (K : CONT D PR) (v : D) (k : CONT ED PR) (g : CONT D PR)
 (kappa : CONT D R) :
-(forall e, fonc k e = fbind (ofT (fonc e v)) g) ->
+(forall e, fonc k e = fbind (fonc e v : PR) g) ->
 evs (getK k) kappa (ccomp thrC (evk K kappa)) =
 evs (fonc K v) kappa (ccomp thrC (evk K kappa)).
 Proof.
 intro Hk. unfold getK. rewrite evs_get_node, Hk.
-change (evs (fbind (ofT (toT (abortK (fonc (evk K kappa) v)))) g) kappa
+change (evs (fbind (abortK (fonc (evk K kappa) v)) g) kappa
   (ccomp thrC (evk K kappa)) =
   evs (fonc K v) kappa (ccomp thrC (evk K kappa))).
-rewrite gas_of_tree. unfold abortK, CallccKGen.abortK. rewrite fbind_impureC.
+unfold abortK, CallccKGen.abortK. rewrite fbind_impureC.
 unfold evs. rewrite ev_abort_node. reflexivity.
 Qed.
 
@@ -467,10 +458,6 @@ Local Abbreviation TP :=
 Local Abbreviation TT := (@dcpo_cpo TP).
 Local Abbreviation ST := (GSigT SA GL GB N).
 Local Abbreviation PR := (Compat.itree ST N).
-Local Abbreviation toT := (gof_tree SA GL GB N).
-Local Abbreviation ofT := (gas_tree SA GL GB N).
-Local Abbreviation toTC := (gfoldTC SA GL GB N).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB N).
 Local Abbreviation ED := (CONT_DCPO N TT).
 Local Abbreviation R := (pob (ansA N) TP).
 Local Abbreviation KD := (CONT_DCPO N R).
@@ -481,29 +468,24 @@ Definition kap0 : CONT N R :=
   (@from_discrete_cont nat R _).
 
 (* the body of Callcc: store d |-> abort (k d), return 0 *)
-Definition lbody (k : CONT N R) : TT := toT (putK N (ccomp (thrC N) k) (pure ST N 0)).
+Definition lbody (k : CONT N R) : TT := (putK N (ccomp (thrC N) k) (pure ST N 0)).
 
 Lemma lbody_continuous : is_continuous (P1 := KD) (P2 := TT) lbody.
 Proof.
-exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) toT
-  (fun k : CONT N R =>
-     impureC ST N (inr (inl Put)) (ccomp (thrC N) k) (cstC U PR (pure ST N 0)))
-  (cont toTC)
-  (comp_is_continuous (P1 := KD) (P2 := ED) (P3 := PR)
+exact (comp_is_continuous (P1 := KD) (P2 := ED) (P3 := PR)
      (fun e : CONT N TT =>
         impureC ST N (inr (inl Put)) e (cstC U PR (pure ST N 0)))
      (fun k : CONT N R => ccomp (thrC N) k)
      (impureC_continuous_u ST N (inr (inl Put)) (cstC U PR (pure ST N 0)))
-     (ccomp_continuous_arg N R TT (thrC N)))).
+     (ccomp_continuous_arg N R TT (thrC N))).
 Qed.
 
 Definition lbodyC : CONT KD TT := @Build_CONT KD TT lbody lbody_continuous.
 
 (* call the escape function e on x + 1 *)
 Definition resume (x : nat) : CONT ED PR :=
-ccomp ofTC
-  (@Build_CONT ED TT (fun e : CONT N TT => fonc e (S x))
-     (eval_at_continuous N TT (S x))).
+@Build_CONT ED TT (fun e : CONT N TT => fonc e (S x))
+  (eval_at_continuous N TT (S x)).
 
 (* the bound of the loop *)
 Variable n : nat.
@@ -527,9 +509,9 @@ Lemma jump (x : nat) :
 evs N (getK N (resume x)) kap0 esc1 = evs N (lk (S x)) kap0 esc1.
 Proof.
 unfold getK. rewrite evs_get_node.
-change (evs N (ofT (toT (abortK N (fonc kap1 (S x))))) kap0 esc1 =
+change (evs N (abortK N (fonc kap1 (S x))) kap0 esc1 =
   evs N (lk (S x)) kap0 esc1).
-rewrite gas_of_tree. unfold evs, abortK, CallccKGen.abortK.
+unfold evs, abortK, CallccKGen.abortK.
 rewrite ev_abort_node.
 reflexivity.
 Qed.

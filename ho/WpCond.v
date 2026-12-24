@@ -11,13 +11,14 @@ Section WpCond.
 Variable V : CPO.
 Variable St : DCPO.
 Variable A : Type.
-Variable L : A -> DCPO.
-Variable B : A -> DCPO.
+Variables SL SB : A -> SADM DCPO.
+Local Abbreviation L := (NL A SL SB).
+Local Abbreviation B := (NB A SL SB).
 Variable op : forall a, CONT (L a) (DSN V St (B a)).
 
-Local Abbreviation Sg := {| sA := A; sL := L; sB := B |}.
+Local Abbreviation Sg := {| sA := A; sLf := SL; sBf := SB |}.
 Local Abbreviation TM := (Compat.itree_monad Sg).
-Local Abbreviation theta := (dobsm V St A L B op).
+Local Abbreviation theta := (dobsm V St A SL SB op).
 
 (* conditional equations satisfied by the interpretation *)
 Variable CE : CEQ TM -> Prop.
@@ -29,7 +30,7 @@ theta (ceC TM c) (ceCl TM c) = theta (ceC TM c) (ceCr TM c).
 Theorem dowp_condcong (D : DCPO) (m1 m2 : Compat.itree Sg D)
 (Q : CONT (DSt St D) V) (s : St) :
 condcong TM CE D m1 m2 ->
-dowp V St A L B op D m1 Q s = dowp V St A L B op D m2 Q s.
+dowp V St A SL SB op D m1 Q s = dowp V St A SL SB op D m2 Q s.
 Proof.
 intro H. unfold dowp, dobs.
 now rewrite (condcong_sound TM CE _ theta CE_sound D m1 m2 H).

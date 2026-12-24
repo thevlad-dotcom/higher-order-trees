@@ -50,7 +50,7 @@ Qed.
 Lemma lwp_fbind (D E : DCPO) (m : itree F D) (k : CONT D (itree F E))
 (Q : CONT (DS E) LT) (s : St) :
 lwp E (fbind m k) Q s =
-lwp D m (dbind_post LT St sname (sL F) (sB F) (sdop LT S X)
+lwp D m (dbind_post LT St sname (sLf F) (sBf F) (sdop LT S X)
   D E k Q) s.
 Proof.
 exact (swp_fbind LT S X D E m k Q s).

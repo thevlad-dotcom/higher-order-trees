@@ -80,10 +80,6 @@ Local Abbreviation TP := (T12 ccop unit (ccGL U ansT) (ccGB U) chGL chGB U).
 Local Abbreviation TT := (@dcpo_cpo TP).
 Local Abbreviation ST := (GSigT SA GL GB U).
 Local Abbreviation PR := (Compat.itree ST U).
-Local Abbreviation toT := (gof_tree SA GL GB U).
-Local Abbreviation ofT := (gas_tree SA GL GB U).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB U).
-Local Abbreviation toTC := (gfoldTC SA GL GB U).
 Local Abbreviation R := (pob ansT TP).
 Local Abbreviation RVT := (RV U ansT unit chGL chGB).
 Local Abbreviation KD := (CONT_DCPO U R).
@@ -183,15 +179,13 @@ Definition chooseT : Compat.itree ST B2 := trig ST (inr tt) tt.
 
 (* for the result b of Choose: abort to k at tt if b, else return tt *)
 Definition hb (b : bool) (k : CONT U R) : TT :=
-toT (if b then abortK (fonc k tt) else pure ST U tt).
+(if b then abortK (fonc k tt) else pure ST U tt).
 
 Lemma hb_cont (b : bool) : is_continuous (P1 := KD) (P2 := TT) (hb b).
 Proof.
 destruct b; unfold hb.
-- exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) toT
-    (fun k : CONT U R => abortK (fonc k tt)) (cont toTC)
-    (comp_is_continuous (P1 := KD) (P2 := R) (P3 := PR) abortK
-       (fun k : CONT U R => fonc k tt) (cont abortKC) (eval_at_continuous U R tt))).
+- exact (comp_is_continuous (P1 := KD) (P2 := R) (P3 := PR) abortK
+       (fun k : CONT U R => fonc k tt) (cont abortKC) (eval_at_continuous U R tt)).
 - exact (cst_is_continuous (P1 := KD) (P2 := TT) _).
 Qed.
 
@@ -205,15 +199,13 @@ Definition atk (k : CONT U R) : CONT HD TT :=
 
 Lemma hL_cont :
 is_continuous (P1 := KD) (P2 := TT)
-  (fun k => toT (fbind chooseT (ccomp ofTC (ccomp (atk k) hB)))).
+  (fun k => (fbind chooseT (ccomp (atk k) hB))).
 Proof.
-apply (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) toT _ (cont toTC)).
 apply (comp_is_continuous (P1 := KD) (P2 := CONT_DCPO B2 PR) (P3 := PR)
-  (fun g => fbind chooseT g) (fun k => ccomp ofTC (ccomp (atk k) hB))
+  (fun g => fbind chooseT g) (fun k => (ccomp (atk k) hB))
   (@fbind_is_continuous_snd ST B2 U chooseT)).
 apply (into_cont KD B2 PR). intro b.
-exact (comp_is_continuous (P1 := KD) (P2 := TT) (P3 := PR) ofT
-  (fun k => fonc (fonc hB b) k) (cont ofTC) (cont (fonc hB b))).
+exact (cont (fonc hB b)).
 Qed.
 
 Definition hL : HD := @Build_CONT KD TT _ hL_cont.
@@ -224,7 +216,6 @@ Definition rhs : PR := fbind chooseT (ccomp ccC hB).
 
 (* in the standard semantics, the two sides are equal *)
 Local Abbreviation ev := (CallccKGen.ev U ansT unit chGL chGB tauC).
-Local Abbreviation evT := (CallccKGen.evT U ansT unit chGL chGB tauC).
 
 Lemma ev_choose (g : CONT B2 PR) (kappa : CONT U R) :
 ev (fbind chooseT g) kappa = (ev (fonc g true) kappa /\ ev (fonc g false) kappa).
@@ -235,14 +226,14 @@ transitivity (ev (impureC ST U (inr tt) tt g) kappa).
 - rewrite (CallccKGen.ev_E_node U ansT unit chGL chGB tauC tt tt g kappa). reflexivity.
 Qed.
 
-Lemma ev_hb (b : bool) (kappa : CONT U R) : evT (hb b kappa) kappa = fonc kappa tt.
+Lemma ev_hb (b : bool) (kappa : CONT U R) : ev (hb b kappa) kappa = fonc kappa tt.
 Proof.
 destruct b; unfold hb.
 - exact (CallccKGen.ev_abort_node U ansT unit chGL chGB tauC _ _ kappa).
 - exact (CallccKGen.ev_pure U ansT unit chGL chGB tauC tt kappa).
 Qed.
 
-Lemma ev_ccT (h : HD) (kappa : CONT U R) : ev (ccT h) kappa = evT (fonc h kappa) kappa.
+Lemma ev_ccT (h : HD) (kappa : CONT U R) : ev (ccT h) kappa = ev (fonc h kappa) kappa.
 Proof.
 rewrite (CallccKGen.ccT_callccK U ansT unit chGL chGB),
   (CallccKGen.ev_callcc U ansT unit chGL chGB tauC),
@@ -253,17 +244,17 @@ Qed.
 Theorem move_true (kappa : CONT U R) : ev lhs kappa = ev rhs kappa.
 Proof.
 unfold lhs, rhs. rewrite ev_ccT, ev_choose.
-change (ev (fbind chooseT (ccomp ofTC (ccomp (atk kappa) hB))) kappa =
+change (ev (fbind chooseT (ccomp (atk kappa) hB)) kappa =
   (ev (ccT (fonc hB true)) kappa /\ ev (ccT (fonc hB false)) kappa)).
 rewrite ev_choose, !ev_ccT.
-change ((evT (toT (ofT (hb true kappa))) kappa /\ evT (toT (ofT (hb false kappa))) kappa) =
-  (evT (hb true kappa) kappa /\ evT (hb false kappa) kappa)).
-rewrite !gof_as_tree. reflexivity.
+change ((ev (hb true kappa) kappa /\ ev (hb false kappa) kappa) =
+  (ev (hb true kappa) kappa /\ ev (hb false kappa) kappa)).
+reflexivity.
 Qed.
 
 (* in the model, they differ *)
 Local Abbreviation evS := (ev_S U ansT unit chGL chGB tauC SCm).
-Local Abbreviation evTS := (evT_S U ansT unit chGL chGB tauC SCm).
+Local Abbreviation evTS := (ev_S U ansT unit chGL chGB tauC SCm).
 
 Lemma evS_choose (g : CONT B2 PR) (kappa : CONT U R) :
 evS (fbind chooseT g) kappa = (evS (fonc g true) kappa /\ evS (fonc g false) kappa).
@@ -295,11 +286,10 @@ Qed.
 
 Lemma evS_hL (c q : CONT U R) : evTS (fonc hL c) q = (fonc c tt /\ fonc q tt).
 Proof.
-change (evS (fbind chooseT (ccomp ofTC (ccomp (atk c) hB))) q = (fonc c tt /\ fonc q tt)).
+change (evS (fbind chooseT (ccomp (atk c) hB)) q = (fonc c tt /\ fonc q tt)).
 rewrite evS_choose.
-change ((evTS (toT (ofT (hb true c))) q /\ evTS (toT (ofT (hb false c))) q) =
+change ((evTS (hb true c) q /\ evTS (hb false c) q) =
   (fonc c tt /\ fonc q tt)).
-rewrite !gof_as_tree.
 rewrite !evS_hb. reflexivity.
 Qed.
 

@@ -23,12 +23,11 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation LabS := (Lab SA LT D).
 Local Abbreviation PosS := (Pos SA BT).
-Local Abbreviation RTS := (Root SA LT BT D).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB D).
+Local Abbreviation RTS := (Root SA FLT FBT D).
 Local Abbreviation R := (pob ansA TP).
 Local Abbreviation KD := (CONT_DCPO D R).
 Local Abbreviation HD := (CONT_DCPO KD TT).
@@ -197,18 +196,14 @@ Qed.
 
 Lemma Gv_S_cont_t (r : CONT TT Y) (kappa : CONT D R) :
 is_continuous (P1 := TT) (P2 := R)
-  (fun t => Gv_S r (RTS (ofT t)) (kidK (ofT t)) kappa).
+  (fun t => Gv_S r (RTS t) (kidK t) kappa).
 Proof.
 apply (comp_is_continuous (P1 := TT) (P2 := GD) (P3 := R)
   (fun c : LIFT LabS * CONT PosS PR => Gv_S r (fst c) (snd c) kappa)
-  (fun t : TT => (RTS (ofT t), kidK (ofT t))) (Gv_S_cont_pair r kappa)).
+  (fun t : TT => (RTS t, kidK t)) (Gv_S_cont_pair r kappa)).
 apply (pairing_is_continuous TT (LIFT_DCPO LabS) (CONT_DCPO PosS PR)).
-- exact (comp_is_continuous (P1 := TT) (P2 := PR) (P3 := LIFT_DCPO LabS)
-    RTS ofT
-    (Root_continuous SA LT BT D)
-    (cont ofTC)).
-- exact (comp_is_continuous (P1 := TT) (P2 := PR)
-    (P3 := CONT_DCPO PosS PR) kidK ofT kidK_continuous (cont ofTC)).
+- exact (Root_continuous SA FLT FBT D).
+- exact kidK_continuous.
 Qed.
 
 Lemma Gv_S_cont_r (lo : LIFT LabS) (K : CONT PosS PR) (kappa : CONT D R) :
@@ -226,8 +221,8 @@ destruct lo as [([[[ | ] | a] | ] & v) | ]; cbn [Gv_S brv_S].
 Qed.
 
 Definition PhiY_S (r : CONT TT Y) (t : TT) : CONT KD R :=
-@Build_CONT KD R (Gv_S r (RTS (ofT t)) (kidK (ofT t)))
-  (Gv_S_cont_kappa r (RTS (ofT t)) (kidK (ofT t))).
+@Build_CONT KD R (Gv_S r (RTS t) (kidK t))
+  (Gv_S_cont_kappa r (RTS t) (kidK t)).
 
 Lemma PhiY_S_cont (r : CONT TT Y) :
 is_continuous (P1 := TT) (P2 := Y) (PhiY_S r).
@@ -242,18 +237,16 @@ Lemma PhiC_S_continuous : is_continuous (P1 := EV) (P2 := EV) PhiC_S.
 Proof.
 apply (into_cont EV TT Y). intro t.
 apply (into_cont EV KD R (fun r => PhiY_S r t)). intro kappa.
-exact (Gv_S_cont_r (RTS (ofT t)) (kidK (ofT t)) kappa).
+exact (Gv_S_cont_r (RTS t) (kidK t) kappa).
 Qed.
 
 
 Definition evC_S : CONT TT Y := ffix (X := EVC) PhiC_S.
 
-Definition evT_S (t : TT) (kappa : CONT D R) : R := fonc (fonc evC_S t) kappa.
+Definition ev_S (t : TT) (kappa : CONT D R) : R := fonc (fonc evC_S t) kappa.
 
-Definition ev_S (m : PR) (kappa : CONT D R) : R := evT_S (toT m) kappa.
-
-Lemma evT_S_eq (t : TT) (kappa : CONT D R) :
-evT_S t kappa = Gv_S evC_S (RTS (ofT t)) (kidK (ofT t)) kappa.
+Lemma ev_S_eq (t : TT) (kappa : CONT D R) :
+ev_S t kappa = Gv_S evC_S (RTS t) (kidK t) kappa.
 Proof.
 exact (f_equal (fun c : CONT TT Y => fonc (fonc c t) kappa)
   (eq_sym (ffix_fixpoint_eq (X := EVC) PhiC_S PhiC_S_continuous))).
@@ -262,14 +255,14 @@ Qed.
 Lemma ev_S_pure (x : D) (kappa : CONT D R) :
 ev_S (pure ST D x) kappa = fonc kappa x.
 Proof.
-unfold ev_S. rewrite evT_S_eq, gas_of_tree, (CallccKGen.rootP D ansA A2 GL2 GB2).
+rewrite ev_S_eq, (CallccKGen.rootP D ansA A2 GL2 GB2).
 reflexivity.
 Qed.
 
 Lemma ev_S_abort (o : R) (kappa : CONT D R) : ev_S (abortK o) kappa = o.
 Proof.
-unfold ev_S, abortK, CallccKGen.abortK.
-rewrite evT_S_eq, gas_of_tree, (CallccKGen.rootS D ansA A2 GL2 GB2).
+unfold abortK, CallccKGen.abortK.
+rewrite ev_S_eq, (CallccKGen.rootS D ansA A2 GL2 GB2).
 reflexivity.
 Qed.
 
@@ -278,7 +271,7 @@ Lemma ev_S_E_node (a : A2) (u : LT (inr a)) (k : CONT (BT (inr a)) PR)
 ev_S (impureC ST D (inr a) u k) kappa =
 tauAp a u (CallccKGen.kontE D ansA A2 GL2 GB2 evC_S a k kappa).
 Proof.
-unfold ev_S at 1. rewrite evT_S_eq, gas_of_tree, (CallccKGen.rootS D ansA A2 GL2 GB2).
+rewrite ev_S_eq, (CallccKGen.rootS D ansA A2 GL2 GB2).
 cbn [lop sg Gv_S brv_S]. rewrite (CallccKGen.subk_node D ansA A2 GL2 GB2).
 reflexivity.
 Qed.
@@ -286,7 +279,7 @@ Qed.
 Lemma ev_S_callcc (h : CONT KD TT) (k : CONT D PR) (kappa : CONT D R) :
 ev_S (callccK h k) kappa = core_S evC_S h (kont evC_S k kappa).
 Proof.
-unfold ev_S at 1. rewrite evT_S_eq, gas_of_tree. unfold callccK, CallccKGen.callccK.
+rewrite ev_S_eq. unfold callccK, CallccKGen.callccK.
 rewrite (CallccKGen.rootS D ansA A2 GL2 GB2). cbn [lop sg Gv_S brv_S].
 rewrite (CallccKGen.kd_node D ansA A2 GL2 GB2). reflexivity.
 Qed.
@@ -297,7 +290,6 @@ Proof.
 apply CONT_equal. extensionality d. exact (ev_S_pure d kappa).
 Qed.
 
-Local Abbreviation toTC := (gfoldTC SA GL GB D).
 Local Abbreviation LabSS := (Lab SA LT D).
 Local Abbreviation at2_cont := (CallccKGen.at2_cont D ansA A2 GL2 GB2).
 Local Abbreviation tauAp_mono := (CallccKGen.tauAp_mono D ansA A2 GL2 GB2 tauE).
@@ -305,14 +297,14 @@ Local Abbreviation kontE := (CallccKGen.kontE D ansA A2 GL2 GB2).
 
 Lemma ev_S_fbot (kappa : CONT D R) : ev_S (fbot ST D) kappa = @bot R.
 Proof.
-unfold ev_S. rewrite evT_S_eq, gas_of_tree, (CallccKGen.rootS_bot D ansA A2 GL2 GB2).
+rewrite ev_S_eq, (CallccKGen.rootS_bot D ansA A2 GL2 GB2).
 reflexivity.
 Qed.
 
 Lemma ev_S_abort_node (o : R) (k : CONT EmptyB PR) (kappa : CONT D R) :
 ev_S (impureC ST D (inl Abort) o k) kappa = o.
 Proof.
-unfold ev_S. rewrite evT_S_eq, gas_of_tree, (CallccKGen.rootS D ansA A2 GL2 GB2).
+rewrite ev_S_eq, (CallccKGen.rootS D ansA A2 GL2 GB2).
 reflexivity.
 Qed.
 
@@ -334,33 +326,33 @@ Section Steps.
 Variable phi : CONT TT Y.
 
 Lemma stp_S (m : PR) (kappa : CONT D R) :
-fonc (fonc (PhiC_S phi) (toT m)) kappa = Gv_S phi (RTS m) (kidK m) kappa.
+fonc (fonc (PhiC_S phi) m) kappa = Gv_S phi (RTS m) (kidK m) kappa.
 Proof.
-change (Gv_S phi (RTS (ofT (toT m))) (kidK (ofT (toT m))) kappa =
+change (Gv_S phi (RTS m) (kidK m) kappa =
   Gv_S phi (RTS m) (kidK m) kappa).
-now rewrite gas_of_tree.
+reflexivity.
 Qed.
 
 Lemma stp_S_bot (kappa : CONT D R) :
-fonc (fonc (PhiC_S phi) (toT (fbot ST D))) kappa = @bot R.
+fonc (fonc (PhiC_S phi) (fbot ST D)) kappa = @bot R.
 Proof.
 rewrite stp_S, (CallccKGen.rootS_bot D ansA A2 GL2 GB2). reflexivity.
 Qed.
 
 Lemma stp_S_pure (x : D) (kappa : CONT D R) :
-fonc (fonc (PhiC_S phi) (toT (pure ST D x))) kappa = fonc kappa x.
+fonc (fonc (PhiC_S phi) (pure ST D x)) kappa = fonc kappa x.
 Proof.
 rewrite stp_S, (CallccKGen.rootP D ansA A2 GL2 GB2). reflexivity.
 Qed.
 
 Lemma stp_S_abort (o : R) (k : CONT EmptyB PR) (kappa : CONT D R) :
-fonc (fonc (PhiC_S phi) (toT (impureC ST D (inl Abort) o k))) kappa = o.
+fonc (fonc (PhiC_S phi) (impureC ST D (inl Abort) o k)) kappa = o.
 Proof.
 rewrite stp_S, (CallccKGen.rootS D ansA A2 GL2 GB2). reflexivity.
 Qed.
 
 Lemma stp_S_callcc (h : CONT KD TT) (k : CONT D PR) (kappa : CONT D R) :
-fonc (fonc (PhiC_S phi) (toT (impureC ST D (inl Callcc) h k))) kappa =
+fonc (fonc (PhiC_S phi) (impureC ST D (inl Callcc) h k)) kappa =
 core_S phi h (kont phi k kappa).
 Proof.
 rewrite stp_S, (CallccKGen.rootS D ansA A2 GL2 GB2). cbn [lop sg Gv_S brv_S].
@@ -369,7 +361,7 @@ Qed.
 
 Lemma stp_S_E (a : A2) (u : LT (inr a)) (k : CONT (BT (inr a)) PR)
 (kappa : CONT D R) :
-fonc (fonc (PhiC_S phi) (toT (impureC ST D (inr a) u k))) kappa =
+fonc (fonc (PhiC_S phi) (impureC ST D (inr a) u k)) kappa =
 tauAp a u (kontE phi a k kappa).
 Proof.
 rewrite stp_S, (CallccKGen.rootS D ansA A2 GL2 GB2). cbn [lop sg Gv_S brv_S].
@@ -405,13 +397,13 @@ Qed.
 Definition P1_S (phi : CONT TT Y) : Prop :=
 ord (p := EV) phi evC_S /\
 forall (m : PR) (g : CONT D PR) (kappa : CONT D R),
-  ord (p := R) (fonc (fonc phi (toT (fbind m g))) kappa)
+  ord (p := R) (fonc (fonc phi (fbind m g)) kappa)
     (ev_S m (kont evC_S g kappa)).
 
 Definition P2_S (phi : CONT TT Y) : Prop :=
 ord (p := EV) phi evC_S /\
 forall (m : PR) (g : CONT D PR) (kappa : CONT D R),
-  ord (p := R) (fonc (fonc phi (toT m)) (kont evC_S g kappa))
+  ord (p := R) (fonc (fonc phi m) (kont evC_S g kappa))
     (ev_S (fbind m g) kappa).
 
 Lemma P1_S_adm : admissible (X := EV) P1_S.
@@ -421,7 +413,7 @@ apply (admissible_forall (X := EV)). intro m.
 apply (admissible_forall (X := EV)). intro g.
 apply (admissible_forall (X := EV)). intro kappa.
 exact (admissible_le (X := EV) (Y := R) _ _
-  (at2_cont (toT (fbind m g)) kappa)).
+  (at2_cont (fbind m g) kappa)).
 Qed.
 
 Lemma P2_S_adm : admissible (X := EV) P2_S.
@@ -431,7 +423,7 @@ apply (admissible_forall (X := EV)). intro m.
 apply (admissible_forall (X := EV)). intro g.
 apply (admissible_forall (X := EV)). intro kappa.
 exact (admissible_le (X := EV) (Y := R) _ _
-  (at2_cont (toT m) (kont evC_S g kappa))).
+  (at2_cont m (kont evC_S g kappa))).
 Qed.
 
 Lemma P1_S_step (phi : CONT TT Y) : P1_S phi -> P1_S (PhiC_S phi).
@@ -443,7 +435,7 @@ split; [exact Hle' | ].
 intros m g kappa.
 destruct (itree_cases ST D m) as [E | [(x & E) | (a & u & k & E)]]; subst m.
 - rewrite fbind_fbot, stp_S_bot. apply (@bot_least R).
-- rewrite fbind_pure, ev_S_pure. exact (Hle' (toT (fonc g x)) kappa).
+- rewrite fbind_pure, ev_S_pure. exact (Hle' (fonc g x) kappa).
 - rewrite fbind_impureC. destruct a as [[ | ] | a].
   + rewrite stp_S_callcc, ev_S_callcc_core.
     apply core_S_mono; [exact Hle | ].
@@ -496,7 +488,7 @@ apply (antisym (p := R)).
 Qed.
 
 (* the interpretation of the two effects, with SC for Callcc *)
-Definition evK_S (k : CONT D PR) : CONT D CM := ccomp evC_S (ccomp toTC k).
+Definition evK_S (k : CONT D PR) : CONT D CM := ccomp evC_S k.
 
 Lemma inner_evK_S (k : CONT D PR) (kappa : CONT D R) :
 @inner RV D D (evK_S k) kappa = kont evC_S k kappa.
@@ -505,7 +497,7 @@ apply CONT_equal. reflexivity.
 Qed.
 
 Theorem ev_S_callcc_bind (h : CONT KD TT) (k : CONT D PR) :
-(fonc evC_S (toT (callccK h k)) : CONT KD R) =
+(fonc evC_S (callccK h k) : CONT KD R) =
 @cont_bind RV D D (fonc SC (ccomp evC_S h)) (evK_S k).
 Proof.
 apply CONT_equal. extensionality kappa.
@@ -536,8 +528,8 @@ sum_interp ccop A2 (ccGL D ansA) (ccGB D) GL2 GB2 D NR cc_hd_S tauE.
 Local Abbreviation hd_S := (sum_hd ccop A2 (ccGL D ansA) (ccGB D) GL2 GB2 D NR cc_hd_S tauE).
 
 Lemma ev_S_node (a : SA) (u : LT a) (k : CONT (BT a) PR) :
-(fonc evC_S (toT (impureC ST D a u k)) : CONT KD R) =
-bind NR (BT a) D (fonc (hd_S a) u) (ccomp evC_S (ccomp toTC k)).
+(fonc evC_S (impureC ST D a u k) : CONT KD R) =
+bind NR (BT a) D (fonc (hd_S a) u) (ccomp evC_S k).
 Proof.
 destruct a as [[ | ] | a].
 - exact (ev_S_callcc_bind u k).
@@ -548,10 +540,10 @@ destruct a as [[ | ] | a].
 Qed.
 
 (* ev_S is the interpretation given by SC and tauE *)
-Theorem evM_S_ev (m : PR) : (evM_S D m : CONT KD R) = fonc evC_S (toT m).
+Theorem evM_S_ev (m : PR) : (evM_S D m : CONT KD R) = fonc evC_S m.
 Proof.
 symmetry.
-apply (interp_unique_at SA LT BT NR hd_S D (ccomp evC_S toTC)).
+apply (interp_unique_at SA FLT FBT NR hd_S D evC_S).
 - apply CONT_equal. extensionality kappa. exact (ev_S_fbot kappa).
 - intro d. apply CONT_equal. extensionality kappa. exact (ev_S_pure d kappa).
 - intros a u k. rewrite (CallccKGen.vis_impureC D ansA A2 GL2 GB2).
@@ -589,14 +581,14 @@ destruct H as [h m Hh | h m Hh]; apply evM_S_ext; intro kappa;
   rewrite (CallccKGen.ccT_callccK D ansA A2 GL2 GB2), ev_S_callcc, kont_S_ret;
   unfold core_S.
 - assert (E : ccomp evC_S h =
-    Build_CONT KD CM (fun _ => fonc evC_S (toT m)) (cst_is_continuous _)).
+    Build_CONT KD CM (fun _ => fonc evC_S m) (cst_is_continuous _)).
   { apply CONT_equal. extensionality c.
-    change (fonc evC_S (fonc h c) = fonc evC_S (toT m)). now rewrite Hh. }
+    change (fonc evC_S (fonc h c) = fonc evC_S m). now rewrite Hh. }
   rewrite E, law1. reflexivity.
-- assert (E : ccomp evC_S h = CallccK.esc_bodyk D RV (fonc evC_S (toT m))).
+- assert (E : ccomp evC_S h = CallccK.esc_bodyk D RV (fonc evC_S m)).
   { apply CONT_equal. extensionality c. apply CONT_equal. extensionality q.
     change (fonc (fonc evC_S (fonc h c) : CONT KD R) q =
-      fonc (fonc evC_S (toT m) : CONT KD R)
+      fonc (fonc evC_S m : CONT KD R)
         (@inner RV D D (CallccK.abortk D RV c) q)).
     rewrite Hh.
     change (ev_S (fbind m (thrk c)) q =

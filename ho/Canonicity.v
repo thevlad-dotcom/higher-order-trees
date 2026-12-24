@@ -1,5 +1,5 @@
 From Stdlib Require Import FunctionalExtensionality.
-From HO Require Export TreeAlpha CanonUnique DomEqExamples.
+From HO Require Export TreeEq CanonUnique DomEqExamples.
 
 Unset Implicit Arguments.
 

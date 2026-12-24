@@ -77,15 +77,13 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation LabS := (Lab SA LT D).
 Local Abbreviation PosS := (Pos SA BT).
 Local Abbreviation pos := (sg SA (fun a => BT a)).
-Local Abbreviation RTS := (Root SA LT BT D).
-Local Abbreviation KDS := (Kid SA LT BT D).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
-Local Abbreviation toTC := (gfoldTC SA GL GB D).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB D).
+Local Abbreviation RTS := (Root SA FLT FBT D).
+Local Abbreviation KDS := (Kid SA FLT FBT D).
 
 (* results, continuations, arguments of Callcc *)
 Local Abbreviation R := (pob ansA TP).
@@ -135,12 +133,11 @@ exact (Kid_impureC ST D a u k b).
 Qed.
 
 (* the program that results o, whatever its continuation *)
-Definition thr (o : R) : TT := toT (abortK o).
+Definition thr (o : R) : TT := (abortK o).
 
 Lemma thr_continuous : is_continuous (P1 := R) (P2 := TT) thr.
 Proof.
-exact (comp_is_continuous (P1 := R) (P2 := PR) (P3 := TT) toT abortK
-  (cont toTC) (impureC_continuous_u ST D (inl Abort) emptyK)).
+exact (impureC_continuous_u ST D (inl Abort) emptyK).
 Qed.
 
 Definition thrC : CONT R TT := @Build_CONT R TT thr thr_continuous.
@@ -152,7 +149,7 @@ Definition atK (kappa : CONT D R) : CONT Y R :=
 (* the continuation d |-> r (k d) kappa *)
 Definition kont (r : CONT TT Y) (k : CONT D PR) (kappa : CONT D R) :
 CONT D R :=
-ccomp (atK kappa) (ccomp r (ccomp toTC k)).
+ccomp (atK kappa) (ccomp r k).
 
 (* the body h on the continuation c, run with c *)
 Definition core (r : CONT TT Y) (h : CONT KD TT) (c : CONT D R) : R :=
@@ -171,7 +168,7 @@ Lemma kont_cont_r (k : CONT D PR) (kappa : CONT D R) :
 is_continuous (P1 := EV) (P2 := KD) (fun r => kont r k kappa).
 Proof.
 apply (into_cont EV D R). intro d.
-exact (at2_cont (toT (fonc k d)) kappa).
+exact (at2_cont (fonc k d) kappa).
 Qed.
 
 Lemma kont_cont_k (r : CONT TT Y) (kappa : CONT D R) :
@@ -179,20 +176,18 @@ is_continuous (P1 := CONT_DCPO D PR) (P2 := KD) (fun k => kont r k kappa).
 Proof.
 apply (into_cont (CONT_DCPO D PR) D R). intro d.
 exact (comp_is_continuous (P1 := CONT_DCPO D PR) (P2 := Y) (P3 := R)
-  (fonc (atK kappa)) (fun k : CONT D PR => fonc r (toT (fonc k d)))
+  (fonc (atK kappa)) (fun k : CONT D PR => fonc r (fonc k d))
   (cont (atK kappa))
   (comp_is_continuous (P1 := CONT_DCPO D PR) (P2 := TT) (P3 := Y)
-     (fonc r) (fun k : CONT D PR => toT (fonc k d)) (cont r)
-     (comp_is_continuous (P1 := CONT_DCPO D PR) (P2 := PR) (P3 := TT)
-        toT (fun k : CONT D PR => fonc k d) (cont toTC)
-        (eval_at_continuous D PR d)))).
+     (fonc r) (fun k : CONT D PR => (fonc k d)) (cont r)
+     (eval_at_continuous D PR d))).
 Qed.
 
 Lemma kont_cont_kappa (r : CONT TT Y) (k : CONT D PR) :
 is_continuous (P1 := KD) (P2 := KD) (kont r k).
 Proof.
 apply (into_cont KD D R). intro d.
-exact (cont (fonc r (toT (fonc k d)))).
+exact (cont (fonc r (fonc k d))).
 Qed.
 
 Lemma core_cont_h (r : CONT TT Y) (c : CONT D R) :
@@ -228,12 +223,12 @@ Qed.
 (* the subtrees of a tree, as a continuous function of the tree *)
 Definition kidK (m : PR) : CONT PosS PR :=
 @Build_CONT PosS PR (KDS m)
-  (Kid_continuous SA LT BT D m).
+  (Kid_continuous SA FLT FBT D m).
 
 Lemma kidK_continuous : is_continuous (P1 := PR) (P2 := CONT_DCPO PosS PR) kidK.
 Proof.
 apply (into_cont PR PosS PR). intro x.
-exact (Kid_continuous_tree SA LT BT D x).
+exact (Kid_continuous_tree SA FLT FBT D x).
 Qed.
 
 Definition posC : CONT D PosS :=
@@ -251,16 +246,14 @@ Qed.
 (* the result of the subtree at a response, as a function of the subtrees *)
 Lemma subK_cont (r : CONT TT Y) (kappa : CONT D R) (x : PosS) :
 is_continuous (P1 := CONT_DCPO PosS PR) (P2 := R)
-  (fun K : CONT PosS PR => fonc (fonc r (toT (fonc K x))) kappa).
+  (fun K : CONT PosS PR => fonc (fonc r (fonc K x)) kappa).
 Proof.
 exact (comp_is_continuous (P1 := CONT_DCPO PosS PR) (P2 := Y) (P3 := R)
-  (fonc (atK kappa)) (fun K : CONT PosS PR => fonc r (toT (fonc K x)))
+  (fonc (atK kappa)) (fun K : CONT PosS PR => fonc r (fonc K x))
   (cont (atK kappa))
   (comp_is_continuous (P1 := CONT_DCPO PosS PR) (P2 := TT) (P3 := Y)
-     (fonc r) (fun K : CONT PosS PR => toT (fonc K x)) (cont r)
-     (comp_is_continuous (P1 := CONT_DCPO PosS PR) (P2 := PR) (P3 := TT)
-        toT (fun K : CONT PosS PR => fonc K x) (cont toTC)
-        (eval_at_continuous PosS PR x)))).
+     (fonc r) (fun K : CONT PosS PR => (fonc K x)) (cont r)
+     (eval_at_continuous PosS PR x))).
 Qed.
 
 (* an operation of the other signature, on a continuation of its responses *)
@@ -295,7 +288,7 @@ Qed.
 (* the continuation b |-> r (k b) kappa, on the responses of a *)
 Definition kontE (r : CONT TT Y) (a : A2) (k : CONT (BT (inr a)) PR)
 (kappa : CONT D R) : CONT (BT (inr a)) R :=
-ccomp (atK kappa) (ccomp r (ccomp toTC k)).
+ccomp (atK kappa) (ccomp r k).
 
 Definition posE (a : A2) : CONT (BT (inr a)) PosS :=
 @Build_CONT (BT (inr a)) PosS (pos (inr a))
@@ -311,7 +304,7 @@ is_continuous (P1 := KD) (P2 := CONT_DCPO (BT (inr a)) R)
   (fun kappa => subk r K kappa a).
 Proof.
 apply (into_cont KD (BT (inr a)) R). intro b.
-exact (cont (fonc r (toT (fonc K (pos (inr a) b))))).
+exact (cont (fonc r (fonc K (pos (inr a) b)))).
 Qed.
 
 Lemma subk_cont_K (r : CONT TT Y) (kappa : CONT D R) (a : A2) :
@@ -327,7 +320,7 @@ is_continuous (P1 := EV) (P2 := CONT_DCPO (BT (inr a)) R)
   (fun r => subk r K kappa a).
 Proof.
 apply (into_cont EV (BT (inr a)) R). intro b.
-exact (at2_cont (toT (fonc K (pos (inr a) b))) kappa).
+exact (at2_cont (fonc K (pos (inr a) b)) kappa).
 Qed.
 
 (* one step of the denotation, given the label and the subtrees *)
@@ -419,18 +412,14 @@ Qed.
 
 Lemma Gv_cont_t (r : CONT TT Y) (kappa : CONT D R) :
 is_continuous (P1 := TT) (P2 := R)
-  (fun t => Gv r (RTS (ofT t)) (kidK (ofT t)) kappa).
+  (fun t => Gv r (RTS t) (kidK t) kappa).
 Proof.
 apply (comp_is_continuous (P1 := TT) (P2 := GD) (P3 := R)
   (fun c : LIFT LabS * CONT PosS PR => Gv r (fst c) (snd c) kappa)
-  (fun t : TT => (RTS (ofT t), kidK (ofT t))) (Gv_cont_pair r kappa)).
+  (fun t : TT => (RTS t, kidK t)) (Gv_cont_pair r kappa)).
 apply (pairing_is_continuous TT (LIFT_DCPO LabS) (CONT_DCPO PosS PR)).
-- exact (comp_is_continuous (P1 := TT) (P2 := PR) (P3 := LIFT_DCPO LabS)
-    RTS ofT
-    (Root_continuous SA LT BT D)
-    (cont ofTC)).
-- exact (comp_is_continuous (P1 := TT) (P2 := PR)
-    (P3 := CONT_DCPO PosS PR) kidK ofT kidK_continuous (cont ofTC)).
+- exact (Root_continuous SA FLT FBT D).
+- exact kidK_continuous.
 Qed.
 
 Lemma Gv_cont_r (lo : LIFT LabS) (K : CONT PosS PR) (kappa : CONT D R) :
@@ -448,8 +437,8 @@ destruct lo as [([[[ | ] | a] | ] & v) | ]; cbn [Gv brv].
 Qed.
 
 Definition PhiY (r : CONT TT Y) (t : TT) : CONT KD R :=
-@Build_CONT KD R (Gv r (RTS (ofT t)) (kidK (ofT t)))
-  (Gv_cont_kappa r (RTS (ofT t)) (kidK (ofT t))).
+@Build_CONT KD R (Gv r (RTS t) (kidK t))
+  (Gv_cont_kappa r (RTS t) (kidK t)).
 
 Lemma PhiY_cont (r : CONT TT Y) :
 is_continuous (P1 := TT) (P2 := Y) (PhiY r).
@@ -464,7 +453,7 @@ Lemma PhiC_continuous : is_continuous (P1 := EV) (P2 := EV) PhiC.
 Proof.
 apply (into_cont EV TT Y). intro t.
 apply (into_cont EV KD R (fun r => PhiY r t)). intro kappa.
-exact (Gv_cont_r (RTS (ofT t)) (kidK (ofT t)) kappa).
+exact (Gv_cont_r (RTS t) (kidK t) kappa).
 Qed.
 
 Definition ev_bot : CONT TT Y := cstC TT Y (cstC KD R (@bot R)).
@@ -480,12 +469,10 @@ Definition EVC : CPO :=
 (* the denotation: a program and a continuation give a result *)
 Definition evC : CONT TT Y := ffix (X := EVC) PhiC.
 
-Definition evT (t : TT) (kappa : CONT D R) : R := fonc (fonc evC t) kappa.
+Definition ev (t : TT) (kappa : CONT D R) : R := fonc (fonc evC t) kappa.
 
-Definition ev (m : PR) (kappa : CONT D R) : R := evT (toT m) kappa.
-
-Lemma evT_eq (t : TT) (kappa : CONT D R) :
-evT t kappa = Gv evC (RTS (ofT t)) (kidK (ofT t)) kappa.
+Lemma ev_eq (t : TT) (kappa : CONT D R) :
+ev t kappa = Gv evC (RTS t) (kidK t) kappa.
 Proof.
 exact (f_equal (fun c : CONT TT Y => fonc (fonc c t) kappa)
   (eq_sym (ffix_fixpoint_eq (X := EVC) PhiC PhiC_continuous))).
@@ -508,19 +495,19 @@ kontE evC a k kappa.
 (* the equations of ev *)
 Lemma ev_fbot (kappa : CONT D R) : ev (fbot ST D) kappa = @bot R.
 Proof.
-unfold ev. rewrite evT_eq, gas_of_tree, rootS_bot. reflexivity.
+rewrite ev_eq, rootS_bot. reflexivity.
 Qed.
 
 Lemma ev_pure (x : D) (kappa : CONT D R) :
 ev (pure ST D x) kappa = fonc kappa x.
 Proof.
-unfold ev. rewrite evT_eq, gas_of_tree, rootP. reflexivity.
+rewrite ev_eq, rootP. reflexivity.
 Qed.
 
 Lemma ev_abort_node (o : R) (k : CONT EmptyB PR) (kappa : CONT D R) :
 ev (impureC ST D (inl Abort) o k) kappa = o.
 Proof.
-unfold ev. rewrite evT_eq, gas_of_tree, rootS. reflexivity.
+rewrite ev_eq, rootS. reflexivity.
 Qed.
 
 Lemma kd_node (h : CONT KD TT) (k : CONT D PR) :
@@ -535,16 +522,16 @@ Lemma subk_node (r : CONT TT Y) (a : A2) (u : LT (inr a))
 subk r (kidK (impureC ST D (inr a) u k)) kappa a = kontE r a k kappa.
 Proof.
 apply CONT_equal. extensionality b.
-change (fonc (fonc r (toT (KDS (impureC ST D (inr a) u k) (pos (inr a) b))))
-  kappa = fonc (fonc r (toT (fonc k b))) kappa).
+change (fonc (fonc r (KDS (impureC ST D (inr a) u k) (pos (inr a) b)))
+  kappa = fonc (fonc r (fonc k b)) kappa).
 rewrite (kidS (inr a) u k b). reflexivity.
 Qed.
 
 Lemma ev_callcc (h : CONT KD TT) (k : CONT D PR) (kappa : CONT D R) :
 ev (callccK h k) kappa =
-evT (fonc h (evk k kappa)) (evk k kappa).
+ev (fonc h (evk k kappa)) (evk k kappa).
 Proof.
-unfold ev at 1. rewrite evT_eq, gas_of_tree. unfold callccK.
+rewrite ev_eq. unfold callccK.
 rewrite rootS. cbn [lop sg Gv brv]. rewrite kd_node. reflexivity.
 Qed.
 
@@ -553,7 +540,7 @@ Lemma ev_E_node (a : A2) (u : LT (inr a)) (k : CONT (BT (inr a)) PR)
 (kappa : CONT D R) :
 ev (impureC ST D (inr a) u k) kappa = tauAp a u (evkE a k kappa).
 Proof.
-unfold ev at 1. rewrite evT_eq, gas_of_tree, rootS.
+rewrite ev_eq, rootS.
 cbn [lop sg Gv brv]. rewrite subk_node. reflexivity.
 Qed.
 
@@ -579,33 +566,33 @@ Section Steps.
 Variable phi : CONT TT Y.
 
 Lemma stp (m : PR) (kappa : CONT D R) :
-fonc (fonc (PhiC phi) (toT m)) kappa = Gv phi (RTS m) (kidK m) kappa.
+fonc (fonc (PhiC phi) m) kappa = Gv phi (RTS m) (kidK m) kappa.
 Proof.
-change (Gv phi (RTS (ofT (toT m))) (kidK (ofT (toT m))) kappa =
+change (Gv phi (RTS m) (kidK m) kappa =
   Gv phi (RTS m) (kidK m) kappa).
-now rewrite gas_of_tree.
+reflexivity.
 Qed.
 
 Lemma stp_bot (kappa : CONT D R) :
-fonc (fonc (PhiC phi) (toT (fbot ST D))) kappa = @bot R.
+fonc (fonc (PhiC phi) (fbot ST D)) kappa = @bot R.
 Proof.
 rewrite stp, rootS_bot. reflexivity.
 Qed.
 
 Lemma stp_pure (x : D) (kappa : CONT D R) :
-fonc (fonc (PhiC phi) (toT (pure ST D x))) kappa = fonc kappa x.
+fonc (fonc (PhiC phi) (pure ST D x)) kappa = fonc kappa x.
 Proof.
 rewrite stp, rootP. reflexivity.
 Qed.
 
 Lemma stp_abort (o : R) (k : CONT EmptyB PR) (kappa : CONT D R) :
-fonc (fonc (PhiC phi) (toT (impureC ST D (inl Abort) o k))) kappa = o.
+fonc (fonc (PhiC phi) (impureC ST D (inl Abort) o k)) kappa = o.
 Proof.
 rewrite stp, rootS. reflexivity.
 Qed.
 
 Lemma stp_callcc (h : CONT KD TT) (k : CONT D PR) (kappa : CONT D R) :
-fonc (fonc (PhiC phi) (toT (impureC ST D (inl Callcc) h k))) kappa =
+fonc (fonc (PhiC phi) (impureC ST D (inl Callcc) h k)) kappa =
 core phi h (kont phi k kappa).
 Proof.
 rewrite stp, rootS. cbn [lop sg Gv brv]. rewrite kd_node. reflexivity.
@@ -613,7 +600,7 @@ Qed.
 
 Lemma stp_E (a : A2) (u : LT (inr a)) (k : CONT (BT (inr a)) PR)
 (kappa : CONT D R) :
-fonc (fonc (PhiC phi) (toT (impureC ST D (inr a) u k))) kappa =
+fonc (fonc (PhiC phi) (impureC ST D (inr a) u k)) kappa =
 tauAp a u (kontE phi a k kappa).
 Proof.
 rewrite stp, rootS. cbn [lop sg Gv brv]. rewrite subk_node. reflexivity.
@@ -648,13 +635,13 @@ Qed.
 Definition P1 (phi : CONT TT Y) : Prop :=
 ord (p := EV) phi evC /\
 forall (m : PR) (g : CONT D PR) (kappa : CONT D R),
-  ord (p := R) (fonc (fonc phi (toT (fbind m g))) kappa)
+  ord (p := R) (fonc (fonc phi (fbind m g)) kappa)
     (ev m (evk g kappa)).
 
 Definition P2 (phi : CONT TT Y) : Prop :=
 ord (p := EV) phi evC /\
 forall (m : PR) (g : CONT D PR) (kappa : CONT D R),
-  ord (p := R) (fonc (fonc phi (toT m)) (evk g kappa))
+  ord (p := R) (fonc (fonc phi m) (evk g kappa))
     (ev (fbind m g) kappa).
 
 Lemma P1_adm : admissible (X := EV) P1.
@@ -664,7 +651,7 @@ apply (admissible_forall (X := EV)). intro m.
 apply (admissible_forall (X := EV)). intro g.
 apply (admissible_forall (X := EV)). intro kappa.
 exact (admissible_le (X := EV) (Y := R) _ _
-  (at2_cont (toT (fbind m g)) kappa)).
+  (at2_cont (fbind m g) kappa)).
 Qed.
 
 Lemma P2_adm : admissible (X := EV) P2.
@@ -674,7 +661,7 @@ apply (admissible_forall (X := EV)). intro m.
 apply (admissible_forall (X := EV)). intro g.
 apply (admissible_forall (X := EV)). intro kappa.
 exact (admissible_le (X := EV) (Y := R) _ _
-  (at2_cont (toT m) (evk g kappa))).
+  (at2_cont m (evk g kappa))).
 Qed.
 
 Lemma P1_step (phi : CONT TT Y) : P1 phi -> P1 (PhiC phi).
@@ -686,7 +673,7 @@ split; [exact Hle' | ].
 intros m g kappa.
 destruct (itree_cases ST D m) as [E | [(x & E) | (a & u & k & E)]]; subst m.
 - rewrite fbind_fbot, stp_bot. apply (@bot_least R).
-- rewrite fbind_pure, ev_pure. exact (Hle' (toT (fonc g x)) kappa).
+- rewrite fbind_pure, ev_pure. exact (Hle' (fonc g x) kappa).
 - rewrite fbind_impureC. destruct a as [[ | ] | a].
   + rewrite stp_callcc, ev_callcc_core.
     apply core_mono; [exact Hle | ].
@@ -744,7 +731,7 @@ Local Abbreviation CM0 := (cont_functor RV).
 
 (* the body h on the continuation c, as a computation *)
 Definition Fh2 (h : CONT KD TT) (c : CONT D R) : CM :=
-@Build_CONT KD R (evT (fonc h c)) (cont (fonc evC (fonc h c))).
+@Build_CONT KD R (ev (fonc h c)) (cont (fonc evC (fonc h c))).
 
 Lemma Fh2_continuous (h : CONT KD TT) :
 is_continuous (P1 := KD) (P2 := CM) (Fh2 h).
@@ -772,7 +759,7 @@ rewrite ev_callcc. reflexivity.
 Qed.
 
 (* the denotations of the programs k d *)
-Definition evK (k : CONT D PR) : CONT D CM := ccomp evC (ccomp toTC k).
+Definition evK (k : CONT D PR) : CONT D CM := ccomp evC k.
 
 Lemma inner_evK (k : CONT D PR) (kappa : CONT D R) :
 @inner RV DC DC (evK k) kappa = evk k kappa.
@@ -782,7 +769,7 @@ Qed.
 
 (* the same, with the sequencing of the continuation monad *)
 Theorem ev_callcc_bind (h : CONT KD TT) (k : CONT D PR) :
-(fonc evC (toT (callccK h k)) : CONT KD R) =
+(fonc evC (callccK h k) : CONT KD R) =
 @cont_bind RV DC DC (CallccK.cont_callcck DC RV (Fh h)) (evK k).
 Proof.
 apply CONT_equal. extensionality kappa.
@@ -847,10 +834,10 @@ Local Abbreviation hd := (sum_hd ccop A2 ccGL ccGB GL2 GB2 D NR cc_hd tauE).
 
 (* an operation node, with its subtrees on the responses *)
 Lemma vis_impureC (a : SA) (u : LT a) (k : CONT PosS PR) :
-vis SA LT BT D a u k = impureC ST D a u (ccomp k (sgC SA BT a)).
+vis SA FLT FBT D a u k = impureC ST D a u (ccomp k (sgC SA BT a)).
 Proof.
 unfold impureC.
-apply (NodeC_ext SA LT BT D (lop SA LT D a u)).
+apply (NodeC_ext SA FLT FBT D (lop SA LT D a u)).
 intros (a' & b) Hok. injection Hok as Hok. subst a'.
 symmetry.
 exact (sgext_at SA (fun a => BT a) PR a (fonc (ccomp k (sgC SA BT a))) b).
@@ -858,8 +845,8 @@ Qed.
 
 (* ev on an operation node: the effect of the operation, then the subtrees *)
 Lemma ev_node (a : SA) (u : LT a) (k : CONT (BT a) PR) :
-(fonc evC (toT (impureC ST D a u k)) : CONT KD R) =
-bind NR (BT a) D (fonc (hd a) u) (ccomp evC (ccomp toTC k)).
+(fonc evC (impureC ST D a u k) : CONT KD R) =
+bind NR (BT a) D (fonc (hd a) u) (ccomp evC k).
 Proof.
 destruct a as [[ | ] | a].
 - exact (ev_callcc_bind u k).
@@ -870,10 +857,10 @@ destruct a as [[ | ] | a].
 Qed.
 
 (* ev is the pair of the two interpretations *)
-Theorem evM_ev (m : PR) : (evM D m : CONT KD R) = fonc evC (toT m).
+Theorem evM_ev (m : PR) : (evM D m : CONT KD R) = fonc evC m.
 Proof.
 symmetry.
-apply (interp_unique_at SA LT BT NR hd D (ccomp evC toTC)).
+apply (interp_unique_at SA FLT FBT NR hd D evC).
 - apply CONT_equal. extensionality kappa. exact (ev_fbot kappa).
 - intro d. apply CONT_equal. extensionality kappa. exact (ev_pure d kappa).
 - intros a u k. rewrite vis_impureC.
@@ -889,14 +876,14 @@ Qed.
 
 (* on the operations of the other signature, it is tauE *)
 Theorem evM_E (a : A2) (u : LT (inr a)) :
-evM (BT (inr a)) (trigger SA LT BT (inr a) u) = fonc (tauE a) u.
+evM (BT (inr a)) (trigger SA FLT FBT (inr a) u) = fonc (tauE a) u.
 Proof.
 exact (sum_interp_right ccop A2 ccGL ccGB GL2 GB2 D NR cc_hd tauE a u).
 Qed.
 
 (* on Callcc, the call/cc of the continuation monad *)
 Theorem evM_callcc (h : CONT KD TT) :
-evM D (trigger SA LT BT (inl Callcc) h) =
+evM D (trigger SA FLT FBT (inl Callcc) h) =
 CallccK.cont_callcck DC RV (Fh h).
 Proof.
 exact (sum_interp_left ccop A2 ccGL ccGB GL2 GB2 D NR cc_hd tauE Callcc h).
@@ -904,7 +891,7 @@ Qed.
 
 (* on Abort, the computation that results o *)
 Theorem evM_abort (o : R) :
-evM EmptyB (trigger SA LT BT (inl Abort) o) = abortM1 o.
+evM EmptyB (trigger SA FLT FBT (inl Abort) o) = abortM1 o.
 Proof.
 exact (sum_interp_left ccop A2 ccGL ccGB GL2 GB2 D NR cc_hd tauE Abort o).
 Qed.
@@ -912,19 +899,19 @@ Qed.
 (* it is the only morphism with these values on the operations *)
 Theorem evM_unique (theta : MONAD_MORPHISM (G_monad SA GL GB D) NR) :
 (forall (a : ccop) (u : LT (inl a)),
-  theta (BT (inl a)) (trigger SA LT BT (inl a) u) = fonc (cc_hd a) u) ->
+  theta (BT (inl a)) (trigger SA FLT FBT (inl a) u) = fonc (cc_hd a) u) ->
 (forall (a : A2) (u : LT (inr a)),
-  theta (BT (inr a)) (trigger SA LT BT (inr a) u) = fonc (tauE a) u) ->
+  theta (BT (inr a)) (trigger SA FLT FBT (inr a) u) = fonc (tauE a) u) ->
 forall (E : DCPO) t, theta E t = evM E t.
 Proof.
 exact (sum_interp_unique ccop A2 ccGL ccGB GL2 GB2 D NR cc_hd tauE theta).
 Qed.
 
 (* Callcc alone, with argument h *)
-Definition ccT (h : CONT KD TT) : PR := trigger SA LT BT (inl Callcc) h.
+Definition ccT (h : CONT KD TT) : PR := trigger SA FLT FBT (inl Callcc) h.
 
 Definition ccC : CONT HD PR :=
-@Build_CONT HD PR ccT (@trigger_continuous SA LT BT (inl Callcc)).
+@Build_CONT HD PR ccT (@trigger_continuous SA FLT FBT (inl Callcc)).
 
 (* abort, as a continuous function of the result *)
 Definition abortKC : CONT R PR :=
@@ -937,10 +924,10 @@ Definition thrk (k : CONT D R) : CONT D PR := ccomp abortKC k.
 Inductive cc_eqn : forall E : DCPO,
   G_monad SA GL GB D E -> G_monad SA GL GB D E -> Prop :=
 | cc_const : forall (h : CONT KD TT) (m : PR),
-    (forall k, fonc h k = toT m) ->
+    (forall k, fonc h k = m) ->
     cc_eqn D (ccT h) m
 | cc_bind_esc : forall (h : CONT KD TT) (m : PR),
-    (forall k, fonc h k = toT (fbind m (thrk k))) ->
+    (forall k, fonc h k = (fbind m (thrk k))) ->
     cc_eqn D (ccT h) m.
 
 (* an operation node is its trigger followed by its continuation *)
@@ -949,8 +936,8 @@ Lemma impureC_trig (E : DCPO) (a : SA) (u : LT a)
 impureC ST E a u k = fbind (trig ST a u) k.
 Proof.
 unfold impureC, fbind, trig. rewrite vis_trigger.
-apply (f_equal (fun c => cont_fun (bindC SA LT BT (BT a) E c)
-  (trigger SA LT BT a u))).
+apply (f_equal (fun c => cont_fun (bindC SA FLT FBT (BT a) E c)
+  (trigger SA FLT FBT a u))).
 apply CONT_equal. extensionality b.
 exact (sgext_at SA (fun a => BT a) (Compat.itree ST E) a (fonc k) b).
 Qed.
@@ -1026,7 +1013,7 @@ Qed.
 
 (* a body that starts by aborting k x abandons the rest, which may depend on k *)
 Theorem cc_escape (h : CONT KD TT) (x : D) (g : CONT D R -> CONT D PR) :
-(forall k, fonc h k = toT (fbind (abortK (fonc k x)) (g k))) ->
+(forall k, fonc h k = (fbind (abortK (fonc k x)) (g k))) ->
 cc_cong D (ccT h) (pure ST D x).
 Proof.
 intro Hh. apply cong_eqn. apply cc_bind_esc. intro k.

@@ -20,9 +20,8 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
-Local Abbreviation toTC := (gfoldTC SA GL GB D).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation R := (pob ansA TP).
 Local Abbreviation KD := (CONT_DCPO D R).
 Local Abbreviation HD := (CONT_DCPO KD TT).
@@ -42,7 +41,6 @@ Variable tauE : tauT.
 
 Local Abbreviation tauAp := (CallccKGen.tauAp D ansA A2 GL2 GB2 tauE).
 Local Abbreviation ev := (CallccKGen.ev D ansA A2 GL2 GB2 tauE).
-Local Abbreviation evT := (CallccKGen.evT D ansA A2 GL2 GB2 tauE).
 Local Abbreviation evC := (CallccKGen.evC D ansA A2 GL2 GB2 tauE).
 Local Abbreviation evM := (CallccKGen.evM D ansA A2 GL2 GB2 tauE).
 Local Abbreviation evM_ext := (CallccKGen.evM_ext D ansA A2 GL2 GB2 tauE).
@@ -51,15 +49,15 @@ Local Abbreviation evM_ev_at := (CallccKGen.evM_ev_at D ansA A2 GL2 GB2 tauE).
 (* the congruence of call/cc, with (C) for each other operation *)
 Inductive ccO : forall E : DCPO, TM E -> TM E -> Prop :=
 | ccO_eq2 : forall (h : CONT KD TT) (m : PR),
-    (forall k, fonc h k = toT (fbind m (thrk k))) ->
+    (forall k, fonc h k = (fbind m (thrk k))) ->
     ccO D (ccT h) m
 | ccO_capt : forall (h : CONT KD TT) (c : CONT D R),
-    ccO D (fbind (ccT h) (thrk c)) (fbind (ofT (fonc h c)) (thrk c))
+    ccO D (fbind (ccT h) (thrk c)) (fbind ((fonc h c : PR)) (thrk c))
 | ccO_abort_bot : ccO D (abortK (@bot R)) (fbot ST D)
 | ccO_op : forall (a : A2) (u : LT (inr a)) (f : CONT (BT (inr a)) R),
     ccO D (impureC ST D (inr a) u (ccomp abortKC f)) (abortK (tauAp a u f))
 | ccO_body : forall h h' : CONT KD TT,
-    (forall k, ccO D (ofT (fonc h k)) (ofT (fonc h' k))) ->
+    (forall k, ccO D (fonc h k) (fonc h' k)) ->
     ccO D (ccT h) (ccT h')
 | ccO_refl : forall E m, ccO E m m
 | ccO_sym : forall E m1 m2, ccO E m1 m2 -> ccO E m2 m1
@@ -98,7 +96,7 @@ induction H as [h m Hh | h c | | a u f | h h' _ IH | E m | E m1 m2 _ IH |
   unfold CallccKGen.abortK.
   rewrite (CallccKGen.ev_abort_node D ansA A2 GL2 GB2 tauE). reflexivity.
 - apply evM_ext. intro kappa.
-  rewrite !(ev_ccT D ansA A2 GL2 GB2 tauE), <- !(ev_ofT D ansA A2 GL2 GB2 tauE),
+  rewrite !(ev_ccT D ansA A2 GL2 GB2 tauE),
     <- !evM_ev_at.
   now rewrite IH.
 - reflexivity.
@@ -134,12 +132,9 @@ Qed.
 Lemma ev_cont_m (c : CONT D R) :
 is_continuous (P1 := PR) (P2 := R) (fun m => ev m c).
 Proof.
-exact (comp_is_continuous (P1 := PR) (P2 := TT) (P3 := R)
-  (fun t => fonc (fonc evC t) c) toT
-  (comp_is_continuous (P1 := TT) (P2 := CONT_DCPO KD R) (P3 := R)
+exact (comp_is_continuous (P1 := TT) (P2 := CONT_DCPO KD R) (P3 := R)
      (fun y : CONT KD R => fonc y c) (fonc evC)
-     (eval_at_continuous KD R c) (cont evC))
-  (cont toTC)).
+     (eval_at_continuous KD R c) (cont evC)).
 Qed.
 
 (* the key lemma: a program followed by abort to c aborts with its result at c *)
@@ -177,9 +172,9 @@ apply (deep_ind_PR D ansA A2 GL2 GB2 SthrO SthrO_adm).
   rewrite (CallccKGen.callccK_ccT D ansA A2 GL2 GB2), fbind_assoc.
   apply (ccO_trans D _ (fbind (ccT h) (thrk c'))).
   { apply ccO_fbind; [apply ccO_refl | ]. intro d. exact (Hk d c). }
-  apply (ccO_trans D _ (fbind (ofT (fonc h c')) (thrk c'))).
+  apply (ccO_trans D _ (fbind ((fonc h c' : PR)) (thrk c'))).
   { apply ccO_capt. }
-  rewrite <- (ev_ofT D ansA A2 GL2 GB2 tauE). exact (Hh c' c').
+  exact (Hh c' c').
 - intros o k c.
   rewrite fbind_impureC,
     (CallccKGen.ev_abort_node D ansA A2 GL2 GB2 tauE).
@@ -197,36 +192,34 @@ apply (deep_ind_PR D ansA A2 GL2 GB2 SthrO SthrO_adm).
 Qed.
 
 Lemma nbodyO_cont (m : PR) :
-is_continuous (P1 := KD) (P2 := TT) (fun k => toT (abortK (ev m k))).
+is_continuous (P1 := KD) (P2 := TT) (fun k => (abortK (ev m k))).
 Proof.
 exact (comp_is_continuous (P1 := KD) (P2 := R) (P3 := TT)
-  (fun o => toT (abortK o)) (fun k => ev m k)
+  (fun o => (abortK o)) (fun k => ev m k)
   (CallccKGen.thr_continuous D ansA A2 GL2 GB2)
-  (cont (fonc evC (toT m) : CONT KD R))).
+  (cont (fonc evC m : CONT KD R))).
 Qed.
 
 Definition nbodyO (m : PR) : CONT KD TT :=
-@Build_CONT KD TT (fun k => toT (abortK (ev m k))) (nbodyO_cont m).
+@Build_CONT KD TT (fun k => (abortK (ev m k))) (nbodyO_cont m).
 
 Lemma ebodyO_cont (m : PR) :
-is_continuous (P1 := KD) (P2 := TT) (fun k => toT (fbind m (thrk k))).
+is_continuous (P1 := KD) (P2 := TT) (fun k => (fbind m (thrk k))).
 Proof.
-exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) toT
-  (fun k => fbind m (thrk k)) (cont toTC)
-  (comp_is_continuous (P1 := KD) (P2 := CONT_DCPO D PR) (P3 := PR)
+exact (comp_is_continuous (P1 := KD) (P2 := CONT_DCPO D PR) (P3 := PR)
      (fun f => fbind m f) thrk (@fbind_is_continuous_snd ST D D m)
-     (ccomp_continuous_arg D R PR abortKC))).
+     (ccomp_continuous_arg D R PR abortKC)).
 Qed.
 
 Definition ebodyO (m : PR) : CONT KD TT :=
-@Build_CONT KD TT (fun k => toT (fbind m (thrk k))) (ebodyO_cont m).
+@Build_CONT KD TT (fun k => (fbind m (thrk k))) (ebodyO_cont m).
 
 (* every program is congruent to its normal form *)
 Theorem ccO_normal (m : PR) : cc D m (ccT (nbodyO m)).
 Proof.
 apply (ccO_trans D _ (ccT (ebodyO m))).
 - apply ccO_sym. apply ccO_eq2. intro k. reflexivity.
-- apply ccO_body. intro k. cbn. rewrite !gas_of_tree. apply SthrO_all.
+- apply ccO_body. intro k. cbn. apply SthrO_all.
 Qed.
 
 (* completeness with other operations *)
@@ -247,20 +240,20 @@ End WithTau.
 (* without (C): call/cc's congruence with the move equation, for any tau *)
 Inductive ccM : forall E : DCPO, TM E -> TM E -> Prop :=
 | ccM_eq2 : forall (h : CONT KD TT) (m : PR),
-    (forall k, fonc h k = toT (fbind m (thrk k))) ->
+    (forall k, fonc h k = (fbind m (thrk k))) ->
     ccM D (ccT h) m
 | ccM_capt : forall (h : CONT KD TT) (c : CONT D R),
-    ccM D (fbind (ccT h) (thrk c)) (fbind (ofT (fonc h c)) (thrk c))
+    ccM D (fbind (ccT h) (thrk c)) (fbind ((fonc h c : PR)) (thrk c))
 | ccM_abort_bot : ccM D (abortK (@bot R)) (fbot ST D)
 | ccM_move : forall (a : A2) (u : LT (inr a)) (h1 : CONT KD TT)
     (G : CONT (BT (inr a)) HD) (g2 : CONT (BT (inr a)) PR)
     (gk : CONT D R -> CONT (BT (inr a)) PR),
-    (forall k, fonc h1 k = toT (impureC ST D (inr a) u (gk k))) ->
-    (forall k y, fonc (gk k) y = ofT (fonc (fonc G y) k)) ->
+    (forall k, fonc h1 k = (impureC ST D (inr a) u (gk k))) ->
+    (forall k y, fonc (gk k) y = (fonc (fonc G y) k)) ->
     (forall y, fonc g2 y = ccT (fonc G y)) ->
     ccM D (ccT h1) (impureC ST D (inr a) u g2)
 | ccM_body : forall h h' : CONT KD TT,
-    (forall k, ccM D (ofT (fonc h k)) (ofT (fonc h' k))) ->
+    (forall k, ccM D (fonc h k) (fonc h' k)) ->
     ccM D (ccT h) (ccT h')
 | ccM_refl : forall E m, ccM E m m
 | ccM_sym : forall E m1 m2, ccM E m1 m2 -> ccM E m2 m1
@@ -298,10 +291,10 @@ induction H as [h m Hh | h c | | a u h1 G g2 gk H1 Hg Hg2 | h h' _ IH | E m |
   apply CONT_equal. extensionality y.
   change (CallccKGen.ev D ansA A2 GL2 GB2 tauE (fonc (gk kappa) y) kappa =
     CallccKGen.ev D ansA A2 GL2 GB2 tauE (fonc g2 y) kappa).
-  rewrite Hg, Hg2, (ev_ofT D ansA A2 GL2 GB2 tauE), (ev_ccT D ansA A2 GL2 GB2 tauE).
+  rewrite Hg, Hg2, (ev_ccT D ansA A2 GL2 GB2 tauE).
   reflexivity.
 - apply (CallccKGen.evM_ext D ansA A2 GL2 GB2 tauE). intro kappa.
-  rewrite !(ev_ccT D ansA A2 GL2 GB2 tauE), <- !(ev_ofT D ansA A2 GL2 GB2 tauE),
+  rewrite !(ev_ccT D ansA A2 GL2 GB2 tauE),
     <- !(CallccKGen.evM_ev_at D ansA A2 GL2 GB2 tauE).
   now rewrite IH.
 - reflexivity.

@@ -1,84 +1,39 @@
 From Stdlib Require Import Classical FunctionalExtensionality
  ProofIrrelevance Eqdep.
-From HO Require Export TreeAlpha SumCont.
-
-(* extension by the least element of a function on one summand *)
-Section SgExt.
-
-Variable A : Type.
-Variable B : A -> DCPO.
-Variable Y : CPO.
-
-Definition sgext (a : A) (k : B a -> Y) (x : SG A B) : Y :=
-match oracle (a = projT1 x) with
-| left e => k (eq_rect_r (fun a => B a) (projT2 x) e)
-| right _ => bot
-end.
-
-Lemma sgext_at (a : A) (k : B a -> Y) (b : B a) :
-sgext a k (sg A B a b) = k b.
-Proof.
-unfold sgext, sg. cbn [projT1 projT2].
-destruct (oracle (a = a)) as [e | ne]; [|now elim ne].
-now rewrite (proof_irrelevance _ e eq_refl).
-Qed.
-
-Lemma sgext_continuous (a : A) (k : B a -> Y) :
-is_continuous (P1 := B a) (P2 := Y) k ->
-is_continuous (P1 := SG_DCPO A B) (P2 := Y) (sgext a k).
-Proof.
-intro Hk. apply sg_case_continuous. intro a'.
-unfold sgext, sg. cbn [projT1 projT2].
-destruct (oracle (a = a')) as [e | ne].
-- destruct e. exact Hk.
-- apply (cst_is_continuous (P1 := B a') (P2 := Y)).
-Qed.
-
-End SgExt.
+From HO Require Export ITreeSig.
 
 (* interaction trees with ordered arguments and ordered responses *)
 Section ITree.
 
 (* operations, their arguments and their responses *)
 Variable A : Type.
-Variable L : A -> DCPO.
-Variable B : A -> DCPO.
+Variables SL SB : A -> SADM DCPO.
+
+(* the arguments and the responses, at the trees *)
+Local Abbreviation L := (NL A SL SB).
+Local Abbreviation B := (NB A SL SB).
 
 Local Coercion cont_fun : CONT >-> Funclass.
 
-Definition LabF (D : DCPO) (o : option A) : DCPO :=
-match o with None => D | Some a => (L a) end.
-
-Definition Lab (D : DCPO) : DCPO := SG_DCPO (option A) (LabF D).
-Definition Pos : DCPO := SG_DCPO A (fun a => B a).
+Local Abbreviation LabF := (LabF A L).
+Local Abbreviation Lab := (Lab A L).
+Local Abbreviation Pos := (Pos A B).
+Local Abbreviation sgC := (sgC A B).
+Local Abbreviation sgextC := (sgextC A B).
+Local Abbreviation lret := (lret A L).
+Local Abbreviation lop := (lop A L).
 
 (* a response results an operation with the same name *)
 Definition ok (D : DCPO) (l : Lab D) (x : Pos) : Prop :=
 projT1 l = Some (projT1 x).
 
-(* the trees: the solution of one equation, arguments and responses fixed *)
-Definition IT (D : DCPO) : CPO :=
-TS A (fun a => const_adm (L a)) (fun a => const_adm (B a)) D.
+(* the trees over the signature, with values in D *)
+Definition IT (D : DCPO) : CPO := NT A SL SB D.
 
-Local Abbreviation cL := (fun a : A => const_adm (L a)).
-Local Abbreviation cB := (fun a : A => const_adm (B a)).
-Local Abbreviation SD D :=
-  (ob (sum_adm (const_adm D) (node_adm A cL cB)) (IT D)).
-Local Abbreviation NF D :=
-  (fun a => ob (prod_adm (cL a) (fun_adm (cB a) par_padm)) (IT D)).
-Local Abbreviation SF D :=
-  (sum_fam (const_adm D) (node_adm A cL cB) (IT D)).
-Local Abbreviation unf D := (fonc (tunfoldC A cL cB D)).
-
-(* the embedding of the responses of a in all responses *)
-Definition sgC (a : A) : CONT (B a) Pos :=
-@Build_CONT (B a) Pos (sg A (fun a => B a) a)
-  (sg_continuous A (fun a => B a) a).
-
-(* a function on the responses of a, as a function on all responses *)
-Definition sgextC (Y : CPO) (a : A) (k : CONT (B a) Y) : CONT Pos Y :=
-@Build_CONT Pos Y (sgext A (fun a => B a) Y a (fonc k))
-  (sgext_continuous A (fun a => B a) Y a (fonc k) (cont k)).
+Local Abbreviation SD D := (NSD A SL SB D).
+Local Abbreviation NF D := (NNF A SL SB D).
+Local Abbreviation SF D := (NSF A SL SB D).
+Local Abbreviation unf D := (fonc (tunfoldC A SL SB D)).
 
 Section Ops.
 
@@ -113,7 +68,7 @@ is_continuous (P1 := IT D) (P2 := LIFT_DCPO (Lab D)) Root.
 Proof.
 exact (comp_is_continuous (P1 := IT D) (P2 := LIFT_DCPO (SD D))
   (P3 := LIFT_DCPO (Lab D)) (lmap_fun (SD D) (Lab D) root_funC) (unf D)
-  (lmap_continuous (SD D) (Lab D) root_funC) (cont (tunfoldC A cL cB D))).
+  (lmap_continuous (SD D) (Lab D) root_funC) (cont (tunfoldC A SL SB D))).
 Qed.
 
 (* the subtree at a response *)
@@ -147,7 +102,7 @@ exact (comp_is_continuous (P1 := IT D) (P2 := LIFT_DCPO (SD D)) (P3 := IT D)
   (sext (SD D) (IT D) (kid_case x)) (unf D)
   (sext_continuous (SD D) (IT D) (kid_case x)
      (kid_case_continuous x))
-  (cont (tunfoldC A cL cB D))).
+  (cont (tunfoldC A SL SB D))).
 Qed.
 
 Lemma Kid_continuous (t : IT D) :
@@ -166,9 +121,9 @@ Definition Node (l : Lab D) (K : Pos -> IT D)
 match l with
 | existT _ o v =>
     match o return LabF D o -> IT D with
-    | None => fun x => tret A cL cB D x
+    | None => fun x => tret A SL SB D x
     | Some a => fun u =>
-        tnode A cL cB D a u (ccomp (@Build_CONT Pos (IT D) K HK) (sgC a))
+        tnode A SL SB D a u (ccomp (@Build_CONT Pos (IT D) K HK) (sgC a))
     end v
 end.
 
@@ -214,8 +169,8 @@ Proof.
 destruct l as ([a|] & v); cbn [NodeC Node].
 - exact (comp_is_continuous (P1 := CONT_DCPO Pos (IT D))
     (P2 := PROD_DCPO (L a) (CONT_DCPO (B a) (IT D))) (P3 := IT D)
-    (fonc (tnodeC A cL cB D a)) (fun k => (v, ccomp k (sgC a)))
-    (cont (tnodeC A cL cB D a))
+    (fonc (tnodeC A SL SB D a)) (fun k => (v, ccomp k (sgC a)))
+    (cont (tnodeC A SL SB D a))
     (pairing_is_continuous (CONT_DCPO Pos (IT D)) (L a)
        (CONT_DCPO (B a) (IT D)) (fun _ => v) (fun k => ccomp k (sgC a))
        (cst_is_continuous (P1 := CONT_DCPO Pos (IT D)) (P2 := L a) v)
@@ -230,18 +185,18 @@ apply (sg_case_continuous (option A) (LabF D) (IT D)).
 intros [a|]; unfold sg; cbn [NodeC Node].
 - exact (comp_is_continuous (P1 := L a)
     (P2 := PROD_DCPO (L a) (CONT_DCPO (B a) (IT D))) (P3 := IT D)
-    (fonc (tnodeC A cL cB D a)) (fun u => (u, ccomp k (sgC a)))
-    (cont (tnodeC A cL cB D a))
+    (fonc (tnodeC A SL SB D a)) (fun u => (u, ccomp k (sgC a)))
+    (cont (tnodeC A SL SB D a))
     (pairing_is_continuous (L a) (L a) (CONT_DCPO (B a) (IT D))
        (fun u => u) (fun _ => ccomp k (sgC a)) (id_is_continuous (P := L a))
        (cst_is_continuous (P1 := L a) (P2 := CONT_DCPO (B a) (IT D)) _))).
-- exact (tret_continuous A cL cB D).
+- exact (tret_continuous A SL SB D).
 Qed.
 
 Lemma Root_bot : Root bot = lbot.
 Proof.
-unfold Root. change (unf D (tbot A cL cB D)) with
-  (fonc (tunfoldC A cL cB D) (tbot A cL cB D)).
+unfold Root. change (unf D (tbot A SL SB D)) with
+  (fonc (tunfoldC A SL SB D) (tbot A SL SB D)).
 rewrite tunfold_bot. reflexivity.
 Qed.
 
@@ -249,7 +204,7 @@ Qed.
 Lemma no_root_bot (t : IT D) : Root t = lbot -> t = bot.
 Proof.
 intro Hr.
-destruct (tree_cases A cL cB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
+destruct (tree_cases A SL SB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
 - reflexivity.
 - unfold Root in Hr. rewrite tunfold_ret in Hr. discriminate Hr.
 - unfold Root in Hr. rewrite tunfold_node in Hr. discriminate Hr.
@@ -260,14 +215,14 @@ Lemma root_Node (t : IT D) (l : Lab D) :
 Root t = lift l -> t = Node l (Kid t) (Kid_continuous t).
 Proof.
 intro Hr.
-destruct (tree_cases A cL cB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
+destruct (tree_cases A SL SB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
 - unfold Root in Hr. rewrite tunfold_bot in Hr. discriminate Hr.
 - unfold Root in Hr. rewrite tunfold_ret in Hr. injection Hr as <-.
   reflexivity.
 - unfold Root in Hr. rewrite tunfold_node in Hr. injection Hr as <-.
   unfold Node, sg. cbv beta iota. f_equal.
   apply CONT_equal. extensionality b.
-  change (fonc k b = Kid (tnode A cL cB D a u k) (sg A (fun a => B a) a b)).
+  change (fonc k b = Kid (tnode A SL SB D a u k) (sg A (fun a => B a) a b)).
   unfold Kid. rewrite tunfold_node.
   cbn [sext kid_case scase sinr projT1 projT2 snd].
   symmetry. exact (sgext_at A (fun a => B a) (IT D) a _ b).
@@ -302,13 +257,13 @@ Hypothesis H_node : forall (l : Lab D) (k : CONT Pos (IT D)),
   f (NodeC D l k) = g (NodeC D l k).
 
 Local Abbreviation TP := (IT D).
-Local Abbreviation PS := (fstep A cL cB D TP (tretC A cL cB D) (tnodeC A cL cB D)).
+Local Abbreviation PS := (fstep A SL SB D TP (tretC A SL SB D) (tnodeC A SL SB D)).
 Local Abbreviation ccst := (@Build_CONT Pos (IT D) (fun _ => bot)
   (cst_is_continuous (P1 := Pos) (P2 := IT D) bot)).
 
 Theorem tree_eq_ind (t : IT D) : f t = g t.
 Proof.
-rewrite <- (copy_id A cL cB D t).
+rewrite <- (copy_id A SL SB D t).
 revert t.
 apply (ffix_ind (X := CONT_CPO (TP) (TP)) PS
   (fun psi => forall t, f (fonc psi t) = g (fonc psi t))).
@@ -327,7 +282,7 @@ apply (ffix_ind (X := CONT_CPO (TP) (TP)) PS
       (eval_at_continuous (IT D) TP t)).
 - intro t. exact H_bot.
 - intros psi IH t.
-  destruct (tree_cases A cL cB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
+  destruct (tree_cases A SL SB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
   + rewrite ps_bot. exact H_bot.
   + rewrite ps_ret.
     change (f (NodeC D (sg (option A) (LabF D) None x) ccst) =
@@ -335,7 +290,7 @@ apply (ffix_ind (X := CONT_CPO (TP) (TP)) PS
     apply H_node. intros y Hok. discriminate Hok.
   + rewrite ps_node.
     match goal with |- context [tnode _ _ _ _ a u ?c0] =>
-      assert (E : tnode A cL cB D a u c0 =
+      assert (E : tnode A SL SB D a u c0 =
         NodeC D (sg (option A) (LabF D) (Some a) u) (sgextC (IT D) a c0));
       [ | rewrite E; apply H_node; intros (a' & b) Hok ] end.
     * unfold NodeC, Node, sg. cbv beta iota. f_equal.
@@ -370,13 +325,13 @@ Hypothesis Q_node : forall (l : Lab D) (k : CONT Pos (IT D)),
   (forall x, ok D l x -> Q (fonc k x)) -> Q (NodeC D l k).
 
 Local Abbreviation TP := (IT D).
-Local Abbreviation PS := (fstep A cL cB D TP (tretC A cL cB D) (tnodeC A cL cB D)).
+Local Abbreviation PS := (fstep A SL SB D TP (tretC A SL SB D) (tnodeC A SL SB D)).
 Local Abbreviation ccst := (@Build_CONT Pos (IT D) (fun _ => bot)
   (cst_is_continuous (P1 := Pos) (P2 := IT D) bot)).
 
 Theorem tree_adm_ind (t : IT D) : Q t.
 Proof.
-rewrite <- (copy_id A cL cB D t).
+rewrite <- (copy_id A SL SB D t).
 revert t.
 apply (ffix_ind (X := CONT_CPO (TP) (TP)) PS
   (fun psi => forall t, Q (fonc psi t))).
@@ -389,14 +344,14 @@ apply (ffix_ind (X := CONT_CPO (TP) (TP)) PS
     (eval_at_continuous (IT D) TP t)).
 - intro t. exact Q_bot.
 - intros psi IH t.
-  destruct (tree_cases A cL cB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
+  destruct (tree_cases A SL SB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
   + rewrite ps_bot. exact Q_bot.
   + rewrite ps_ret.
     change (Q (NodeC D (sg (option A) (LabF D) None x) ccst)).
     apply Q_node. intros y Hok. discriminate Hok.
   + rewrite ps_node.
     match goal with |- context [tnode _ _ _ _ a u ?c0] =>
-      assert (E : tnode A cL cB D a u c0 =
+      assert (E : tnode A SL SB D a u c0 =
         NodeC D (sg (option A) (LabF D) (Some a) u) (sgextC (IT D) a c0));
       [ | rewrite E; apply Q_node; intros (a' & b) Hok ] end.
     * unfold NodeC, Node, sg. cbv beta iota. f_equal.
@@ -415,35 +370,29 @@ Section Bisim.
 
 Variable D : DCPO.
 
-Lemma Root_tbot : Root D (tbot A cL cB D) = lbot.
+Lemma Root_tbot : Root D (tbot A SL SB D) = lbot.
 Proof.
 exact (Root_bot D).
 Qed.
 
 Lemma Root_tret (x : D) :
-Root D (tret A cL cB D x) = lift (sg (option A) (LabF D) None x).
+Root D (tret A SL SB D x) = lift (sg (option A) (LabF D) None x).
 Proof.
 unfold Root. rewrite tunfold_ret. reflexivity.
 Qed.
 
 Lemma Root_tnode (a : A) (u : L a) (k : CONT (B a) (IT D)) :
-Root D (tnode A cL cB D a u k) = lift (sg (option A) (LabF D) (Some a) u).
+Root D (tnode A SL SB D a u k) = lift (sg (option A) (LabF D) (Some a) u).
 Proof.
 unfold Root. rewrite tunfold_node. reflexivity.
 Qed.
 
 Lemma Kid_tnode (a : A) (u : L a) (k : CONT (B a) (IT D)) (b : B a) :
-Kid D (tnode A cL cB D a u k) (sg A (fun a => B a) a b) = fonc k b.
+Kid D (tnode A SL SB D a u k) (sg A (fun a => B a) a b) = fonc k b.
 Proof.
 unfold Kid. rewrite tunfold_node.
 cbn [sext kid_case scase sinr projT1 projT2 snd].
 exact (sgext_at A (fun a => B a) (IT D) a _ b).
-Qed.
-
-Lemma lift_lab_inj (l l' : Lab D) : lift l = lift l' -> l = l'.
-Proof.
-intro H.
-exact (f_equal (fun o => match o with lift m => m | lbot => l end) H).
 Qed.
 
 Definition is_bisim (R : IT D -> IT D -> Prop) : Prop :=
@@ -454,14 +403,14 @@ forall t t', R t t' ->
 Theorem bisim_eq (R : IT D -> IT D -> Prop) :
 is_bisim R -> forall t t', R t t' -> t = t'.
 Proof.
-intro HR. apply (tree_bisim_eq A cL cB D R).
+intro HR. apply (tree_bisim_eq A SL SB D R).
 intros t t' Ht. destruct (HR t t' Ht) as (Er & Ek).
-destruct (tree_cases A cL cB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
+destruct (tree_cases A SL SB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
 - left. split; [reflexivity | ].
   apply no_root_bot. rewrite <- Er. exact (Root_bot D).
 - right. left. exists x. split; [reflexivity | ].
   rewrite Root_tret in Er.
-  destruct (tree_cases A cL cB D t') as [-> | [(x' & ->) | (a' & u' & k' & ->)]].
+  destruct (tree_cases A SL SB D t') as [-> | [(x' & ->) | (a' & u' & k' & ->)]].
   + rewrite Root_tbot in Er. discriminate Er.
   + rewrite Root_tret in Er. apply lift_lab_inj in Er.
     apply inj_pair2 in Er. now subst x'.
@@ -469,7 +418,7 @@ destruct (tree_cases A cL cB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
     discriminate (f_equal (@projT1 _ _) Er).
 - right. right.
   rewrite Root_tnode in Er.
-  destruct (tree_cases A cL cB D t') as [-> | [(x' & ->) | (a' & u' & k' & ->)]].
+  destruct (tree_cases A SL SB D t') as [-> | [(x' & ->) | (a' & u' & k' & ->)]].
   + rewrite Root_tbot in Er. discriminate Er.
   + rewrite Root_tret in Er. apply lift_lab_inj in Er.
     discriminate (f_equal (@projT1 _ _) Er).
@@ -710,10 +659,6 @@ apply (fold_unique D Z g' g'_cont_k g'_cont_l g'_ext (ccomp h fd)).
 Qed.
 
 End FoldFusion.
-
-Definition lret (D : DCPO) (d : D) : Lab D := sg (option A) (LabF D) None d.
-Definition lop (D : DCPO) (a : A) (u : L a) : Lab D :=
-sg (option A) (LabF D) (Some a) u.
 
 Local Abbreviation NC := (fun D : DCPO =>
   NodeC D).

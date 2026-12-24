@@ -31,6 +31,8 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation KD := (CONT_DCPO D R).
 Local Abbreviation CMP := (NR D ansR pop pGL pGB).
 
@@ -50,10 +52,8 @@ end.
 (* the generic development, at this signature *)
 Definition evC : CONT TT (CONT_DCPO KD R) :=
 CallccKGen.evC D ansR pop pGL pGB tauP.
-Definition evT (t : TT) (kappa : CONT D R) : R :=
-CallccKGen.evT D ansR pop pGL pGB tauP t kappa.
-Definition ev (m : PR) (kappa : CONT D R) : R :=
-CallccKGen.ev D ansR pop pGL pGB tauP m kappa.
+Definition ev (t : TT) (kappa : CONT D R) : R :=
+CallccKGen.ev D ansR pop pGL pGB tauP t kappa.
 Definition evk (k : CONT D PR) (kappa : CONT D R) : CONT D R :=
 CallccKGen.evk D ansR pop pGL pGB tauP k kappa.
 Definition thrC : CONT R TT := CallccKGen.thrC D ansR pop pGL pGB.
@@ -68,11 +68,9 @@ impureC ST D (inr CPrint) n (cstC U PR m).
 (* bodies that abort to k x, then continue with g, all under w *)
 Lemma ek_continuous (x : D) (g : CONT D PR) (w : CONT PR PR) :
 is_continuous (P1 := KD) (P2 := TT)
-  (fun k : CONT D R => gof_tree SA GL GB D (fonc w (fbind (abortK (fonc k x)) g))).
+  (fun k : CONT D R => (fonc w (fbind (abortK (fonc k x)) g))).
 Proof.
-exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) (gof_tree SA GL GB D)
-  (fun k : CONT D R => fonc w (fbind (abortK (fonc k x)) g)) (cont (gfoldTC SA GL GB D))
-  (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := PR) (fonc w)
+exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := PR) (fonc w)
      (fun k : CONT D R => fbind (abortK (fonc k x)) g) (cont w)
      (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := PR)
         (fun m => fbind m g) (fun k : CONT D R => abortK (fonc k x))
@@ -80,12 +78,12 @@ exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) (gof_tree SA GL GB D)
         (comp_is_continuous (P1 := KD) (P2 := R) (P3 := PR) abortK
            (fun k : CONT D R => fonc k x)
            (cont (CallccKGen.abortKC D ansR pop pGL pGB))
-           (eval_at_continuous D R x))))).
+           (eval_at_continuous D R x)))).
 Qed.
 
 Definition ekC (x : D) (g : CONT D PR) (w : CONT PR PR) : CONT KD TT :=
 @Build_CONT KD TT
-  (fun k : CONT D R => gof_tree SA GL GB D (fonc w (fbind (abortK (fonc k x)) g)))
+  (fun k : CONT D R => (fonc w (fbind (abortK (fonc k x)) g)))
   (ek_continuous x g w).
 
 (* the equations of ev *)
@@ -113,7 +111,7 @@ exact (CallccKGen.ev_E_node D ansR pop pGL pGB tauP CPrint n (cstC U PR m)
 Qed.
 
 Lemma ev_callcc (h : CONT KD TT) (k : CONT D PR) (kappa : CONT D R) :
-ev (callccK h k) kappa = evT (fonc h (evk k kappa)) (evk k kappa).
+ev (callccK h k) kappa = ev (fonc h (evk k kappa)) (evk k kappa).
 Proof.
 exact (CallccKGen.ev_callcc D ansR pop pGL pGB tauP h k kappa).
 Qed.
@@ -136,7 +134,7 @@ Lemma ev_callcc_ek (x : D) (g : CONT D PR) (w : CONT PR PR)
 ev (callccK (ekC x g w) k) kappa =
 ev (fonc w (fbind (abortK (ev (fonc k x) kappa)) g)) (evk k kappa).
 Proof.
-rewrite ev_callcc. unfold ev, CallccKGen.ev. reflexivity.
+rewrite ev_callcc. reflexivity.
 Qed.
 
 (* a body that aborts to k x at the start abandons the rest of the body *)
@@ -157,7 +155,7 @@ exact (CallccKGen.evM_ev_at D ansR pop pGL pGB tauP m kappa).
 Qed.
 
 Theorem evM_print (n : nat) :
-evM U (trigger SA LT BT (inr CPrint) n) = prM n.
+evM U (trigger SA FLT FBT (inr CPrint) n) = prM n.
 Proof.
 exact (CallccKGen.evM_E D ansR pop pGL pGB tauP CPrint n).
 Qed.
@@ -231,8 +229,8 @@ apply cong_trans with (m2 := fbind (printK 2 (pure ST D d1)) last).
     [ | intros; apply cong_refl].
   (* equation 2: the body is print 2; return d1, then abort to k *)
   apply cong_eqn. apply CallccKGen.cc_bind_esc. intro k.
-  change (gof_tree SA GL GB D (printK 2 (fbind (abortK (fonc k d1)) after)) =
-    gof_tree SA GL GB D (fbind (printK 2 (pure ST D d1))
+  change ((printK 2 (fbind (abortK (fonc k d1)) after)) =
+    (fbind (printK 2 (pure ST D d1))
       (CallccKGen.thrk D ansR pop pGL pGB k))).
   f_equal. rewrite fbind_abortK, fbind_printK, fbind_pure. reflexivity.
 - rewrite fbind_printK, fbind_pure. apply cong_refl.
@@ -325,7 +323,7 @@ Qed.
 Theorem cwp_callcc (h : CONT (CONT_DCPO D _) _) (k : CONT D PR)
 (Q : CONT D V) :
 cwp (callccK D V h k) Q =
-evT D V skip (fonc h (cwpk k Q)) (cwpk k Q).
+ev D V skip (fonc h (cwpk k Q)) (cwpk k Q).
 Proof.
 exact (ev_callcc D V skip h k Q).
 Qed.
@@ -351,6 +349,9 @@ Local Abbreviation TP :=
 Local Abbreviation LT :=
   (GSL SA (GL12 ccop pop (ccGL D (const_padm V)) pGL) TP).
 Local Abbreviation BT := (GSB SA (GB12 ccop pop (ccGB D) pGB) TP).
+Local Abbreviation FLT :=
+  (GFL SA (GL12 ccop pop (ccGL D (const_padm V)) pGL) D).
+Local Abbreviation FBT := (GFB SA (GB12 ccop pop (ccGB D) pGB) D).
 Local Abbreviation RV := (CallccKGen.RV D (const_padm V) pop pGL pGB).
 Local Abbreviation CM := (N RV).
 Local Abbreviation unitSt := Monad.Iter.U.
@@ -482,21 +483,22 @@ Qed.
 
 (* the interpretation with one state is evM followed by to1 *)
 Theorem dobs_evM (m : PR) :
-dobs RV unitSt SA LT BT op1 D m = to1 D (evM D V skip D m).
+dobs RV unitSt SA FLT FBT op1 D m = to1 D (evM D V skip D m).
 Proof.
 symmetry.
-apply (ITM_free SA LT BT (DSN RV unitSt) op1
+apply (ITM_free SA FLT FBT (DSN RV unitSt) op1
   (mmor_comp to1m (evM D V skip))).
 intros a u.
-change (to1 (BT a) (evM D V skip (BT a) (trigger SA LT BT a u)) =
+change (to1 (BT a) (evM D V skip (BT a) (trigger SA FLT FBT a u)) =
   fonc (op1 a) u).
 unfold evM, CallccKGen.evM, sum_interp.
+change (BT a) with (NB SA FLT FBT a).
 rewrite interp_mor_trigger. reflexivity.
 Qed.
 
 (* cwp is the weakest precondition with one state *)
 Theorem cwp_dowp (m : PR) (Q : CONT D V) :
-dowp RV unitSt SA LT BT op1 D m (post1 Q) tt = cwp m Q.
+dowp RV unitSt SA FLT FBT op1 D m (post1 Q) tt = cwp m Q.
 Proof.
 unfold dowp, dstate_wp, wp. rewrite dobs_evM.
 change (fonc (evM D V skip D m : CONT (QD RV D) RV)
@@ -507,7 +509,7 @@ Qed.
 
 (* the early exit, with one state *)
 Theorem dowp_example (d0 d1 : D) (Q : CONT D V) :
-dowp RV unitSt SA LT BT op1 D (example D V d0 d1) (post1 Q) tt =
+dowp RV unitSt SA FLT FBT op1 D (example D V d0 d1) (post1 Q) tt =
 fonc Q d1.
 Proof.
 rewrite cwp_dowp. exact (cwp_example d0 d1 Q).

@@ -61,44 +61,45 @@ Qed.
 Section Generic.
 
 Variable A : Type.
-Variable L : A -> DCPO.
-Variable B : A -> DCPO.
+Variables SL SB : A -> SADM DCPO.
+Local Abbreviation L := (NL A SL SB).
+Local Abbreviation B := (NB A SL SB).
 
 (* the tree that performs a on u is continuous in u *)
 Lemma trigger_continuous (a : A) :
-is_continuous (P1 := L a) (P2 := IT A L B (B a)) (trigger A L B a).
+is_continuous (P1 := L a) (P2 := IT A SL SB (B a)) (trigger A SL SB a).
 Proof.
 exact (comp_is_continuous (P1 := L a) (P2 := Lab A L (B a))
-  (P3 := IT A L B (B a))
-  (fun l => NodeC A L B (B a) l
-     (sgextC A B (IT A L B (B a)) a (retC A L B (B a))))
+  (P3 := IT A SL SB (B a))
+  (fun l => NodeC A SL SB (B a) l
+     (sgextC A B (IT A SL SB (B a)) a (retC A SL SB (B a))))
   (sg (option A) (LabF A L (B a)) (Some a))
-  (NodeC_cont_l A L B (B a)
-     (sgextC A B (IT A L B (B a)) a (retC A L B (B a))))
+  (NodeC_cont_l A SL SB (B a)
+     (sgextC A B (IT A SL SB (B a)) a (retC A SL SB (B a))))
   (sg_continuous (option A) (LabF A L (B a)) (Some a))).
 Qed.
 
 Variable M : MONAD.
 Variable A0 : DCPO.
-Variable theta : MONAD_MORPHISM (ITM A L B) M.
+Variable theta : MONAD_MORPHISM (ITM A SL SB) M.
 
 (* the generic effects in the continuation monad given by theta *)
 Definition tau_of (a : A) : CONT (L a) (cont_monad (M A0) (B a)) :=
 @Build_CONT (L a) (cont_monad (M A0) (B a))
-  (fun u => emb M A0 (B a) (theta (B a) (trigger A L B a u)))
+  (fun u => emb M A0 (B a) (theta (B a) (trigger A SL SB a u)))
   (comp_is_continuous (emb M A0 (B a))
-    (fun u => theta (B a) (trigger A L B a u))
+    (fun u => theta (B a) (trigger A SL SB a u))
     (mmor_continuous (emb M A0) (B a))
-    (comp_is_continuous (theta (B a)) (trigger A L B a)
+    (comp_is_continuous (theta (B a)) (trigger A SL SB a)
       (mmor_continuous theta (B a)) (trigger_continuous a))).
 
 (* their denotation binds the interpretation by theta to the continuation *)
-Theorem interp_tau_of (D : DCPO) (t : IT A L B D) :
-interp_mor A L B (cont_monad (M A0)) tau_of D t =
+Theorem interp_tau_of (D : DCPO) (t : IT A SL SB D) :
+interp_mor A SL SB (cont_monad (M A0)) tau_of D t =
 emb M A0 D (theta D t).
 Proof.
 symmetry.
-apply (ITM_free A L B (cont_monad (M A0)) tau_of
+apply (ITM_free A SL SB (cont_monad (M A0)) tau_of
   (mmor_comp (emb M A0) theta)).
 intros a u. reflexivity.
 Qed.
@@ -106,10 +107,10 @@ Qed.
 End Generic.
 
 (* same denotation in the continuation monad iff same interpretation by theta *)
-Theorem interp_tau_of_iff (A : Type) (L B : A -> DCPO) (M : MONAD)
-(theta : MONAD_MORPHISM (ITM A L B) M) (D : DCPO) (t t' : IT A L B D) :
-interp_mor A L B (cont_monad (M D)) (tau_of A L B M D theta) D t =
-interp_mor A L B (cont_monad (M D)) (tau_of A L B M D theta) D t' <->
+Theorem interp_tau_of_iff (A : Type) (SL SB : A -> SADM DCPO) (M : MONAD)
+(theta : MONAD_MORPHISM (ITM A SL SB) M) (D : DCPO) (t t' : IT A SL SB D) :
+interp_mor A SL SB (cont_monad (M D)) (tau_of A SL SB M D theta) D t =
+interp_mor A SL SB (cont_monad (M D)) (tau_of A SL SB M D theta) D t' <->
 theta D t = theta D t'.
 Proof.
 rewrite !interp_tau_of. split.

@@ -2,13 +2,14 @@
 
 The Rocq development of the paper LMCS27.tex: interaction trees whose
 operations have arguments and responses in DCPOs. The trees are the
-solution of one domain equation.
+solution of one system of domain equations, with one unknown for every
+DCPO of values.
 
 - `lib/`: the 27 files of the domain-theory library that `ho/` depends
   on (`domain`, `monad`, `state`, `prob`, `logic`).
   `lib/domain/Kleene.v`: fixed-point induction for one least fixed point
   (`ffix_ind`) and for two (`ffix_ind2`, `ffix_transfer`).
-- `ho/` (68 files): the files below.
+- `ho/` (78 files): the files below.
 
 Domains.
 
@@ -85,32 +86,8 @@ Domain equations.
   whose identity is the least fixed point of its own `delta`, is in
   continuous bijection with the solution (`canonical_unique`).
 
-Trees.
-
-- `TreeEq.v`: the trees, the solution of the equation
-  X = (D + sum over a of L_a(X) * [B_a(X) -> X]) lifted, for domain
-  constructions `L_a` and `B_a` of the arguments and responses of each
-  operation `a` (`TS`); the least tree, returns and operation nodes
-  (`tbot`, `tret`, `tnode`) and their unfoldings.
-- `TreeIface.v`: a tree is the least tree, a return or an operation
-  node (`tree_cases`); the three cases are distinct, returns and nodes
-  are injective (`ret_inj`, `node_inj`); the order on trees
-  (`tree_le`, `ret_le`, `node_le`); the fold into a continuous CPO, a
-  least fixed point (`tfold`), with its equations (`tfold_bot`,
-  `tfold_ret`, `tfold_node`); the identity is the least fixed point of
-  the copy step (`copy_id`); the fold is the only strict continuous
-  function with its equations (`tfold_unique`); a strict continuous
-  function after a fold is a fold (`tfold_fusion`); bisimilar trees are
-  equal (`tree_bisim_eq`).
-- `TreeAlpha.v`: the trees over the signature whose arguments and
-  responses are fixed at the solution (`TF`), and the isomorphism
-  between them and the solution, by folds (`alpha`, `alpha_inv`,
-  `alpha_inv_alpha`, `alpha_alpha_inv`); the trees are the canonical
-  solution of their equation: the identity is the least fixed point of
-  `tdelta` (`trees_canonical`), which acts on the three forms of trees
-  (`tdelta_bot`, `tdelta_ret`, `tdelta_node`); for an effect
-  signature, `tdelta` is the step whose least fixed point is the fold
-  (`step_delta`, `step_canonical`).
+- `TreeEq.v`: the solution of X = G X for a pointed domain functor `G`
+  (`solT`, `sfoldC`, `sunfoldC`).
 - `Canonicity.v`: for every pointed domain functor, the identity of the
   solution is the least fixed point of `sdelta` (`sol_canonical`); the
   iterates of `sdelta` from the least function are the round trips
@@ -121,11 +98,72 @@ Trees.
   iterates (`list_delta_bot`, `list_delta_inl`, `list_delta_inr`,
   `list_iter_inr`).
 
+Systems of domain equations.
+
+- `SysAdm.v`: domain constructions of a family of CPOs indexed by a
+  type `I` (`SADM0`): the action on families of embedding-projection
+  pairs (`sar`) and on families of continuous endofunctions (`sact`),
+  with the same laws as `ADM0`; a fixed domain, the unknown of index
+  `j`, products, lifting, sums of families, function spaces, and a
+  construction on one CPO applied to the unknown of index `j`
+  (`sconst0`, `sproj0`, `sprod0`, `slift0`, `sfam0`, `sfun0`, `sat0`).
+- `SysEqGen.v`: the solution of a system X i = F X i (`sT`), with fold
+  and unfold at every index (`sfold_unfold`, `sunfold_fold`);
+  canonicity: the identities are the least fixed point of `sdelta`
+  (`sys_canonical`); `sys_least` allows, at each index, a function
+  above its `sdelta` or above the identity; the iterates of `sdelta`
+  (`siter_lub`).
+- `SysFunctor.v`: the class of domain functors of a family, by its
+  rules (`SGF`, `SADM`, `PSADM`); for one pointed domain functor per
+  index, the solution `ST` with `Sfold`, `Sunfold`
+  (`sys_fold_unfold`, `sys_unfold_fold`) and canonicity
+  (`sys_delta_id`, `sys_delta_least`, `sys_delta_least_at`,
+  `sys_iter_lub`).
+- `SysProduct.v`: the product of a family of CPOs, one CPO (`PI_CPO`),
+  with its factors (`pi_at`); a system is one equation on the product
+  of its unknowns: the product `SP` of the solutions is in continuous
+  bijection with `F` applied to it (`Pfold`, `Punfold`,
+  `prod_fold_unfold`, `prod_unfold_fold`), the solutions of the system
+  are its factors (`factor`), and canonicity holds on `SP`
+  (`prod_delta_id`, `prod_delta_least`).
+- `SysUnique.v`: a solution of a system whose identities are below every
+  fixed point of its delta is in continuous bijection with the solution,
+  at every index (`sys_unique`) and on the products (`prod_unique`).
+- `SysExamples.v`: trees with a forest of subtrees.
+
+Trees.
+
+- `NTreeEq.v`: the trees over a signature whose arguments and
+  responses are domain functors of the family of the trees: one
+  unknown for every DCPO of values, and one equation
+  X_D = (D + sum over a of L_a(X) * [B_a(X) -> X_D]) lifted for every
+  `D` (`NT`); the arguments and responses do not depend on the values
+  (`NL`, `NB`); the least tree, returns and operation nodes (`tbot`,
+  `tret`, `tnode`) and their unfoldings; fixed arguments or responses
+  as functors (`cst`).
+- `NTreeBase.v`: a tree is the least tree, a return or an operation
+  node (`tree_cases`); the three cases are distinct, returns and nodes
+  are injective (`ret_inj`, `node_inj`); the order on trees
+  (`tree_le`, `ret_le`, `node_le`); the fold into a CPO, a least fixed
+  point (`tfold`), with its equations; the identity is the least fixed
+  point of the copy step (`copy_id`), from the canonicity of the
+  system applied to the copies at all DCPOs of values.
+- `NTreeIface.v`: the fold is the only strict continuous function with
+  its equations (`tfold_unique`); fusion (`tfold_fusion`); bisimilar
+  trees are equal (`tree_bisim_eq`).
+- `NTreeExamples.v`: an effect signature is a signature with constant
+  functors (`eff_arg`, `eff_res`); a store of trees: the arguments of
+  `Put` and the responses of `Get` are the trees themselves
+  (`put_arg`, `get_res`, `put`, `get`, `run`).
+
 Interaction trees over a signature.
 
-- `ITree.v`: interaction trees whose operations have fixed arguments and
-  responses in DCPOs (`IT`, the trees of
-  `TreeEq.v` with constant constructions). The root label (`Root`) and
+- `ITreeSig.v`: the labels and the responses of a signature, for given
+  DCPOs of arguments and responses (`LabF`, `Lab`, `Pos`, `sgC`,
+  `sgextC`, `lret`, `lop`).
+- `ITree.v`: interaction trees over a signature whose arguments and
+  responses are domain functors of the family of the trees (`IT`, the
+  trees of `NTreeEq.v`), with values in any DCPO. The root label (`Root`) and
   the subtrees (`Kid`) of a tree, continuous; the node with a label and
   continuous subtrees (`Node`, `NodeC`; `Root_Node`, `Kid_Node`); every
   tree with a root is the node of its subtrees (`root_Node`); two
@@ -153,11 +191,15 @@ Interaction trees over a signature.
   `cong_sound`). `ITCong.v`: on the interaction trees
   (`it_cong_sound`).
 - `ITCoprod.v`: morphisms from the trees that agree on triggers are
-  equal (`mmor_eq_on_triggers`); the trees over the sum of two
-  signatures are the coproduct (`COPRODUCT`) of the trees over each
-  (`it_coproduct`).
-- `Compat.v`: signatures (`SIG`) and the interaction trees under the
-  names of the paper (`itree`, `pure`, `fbind`, `fbot`, `trig`).
+  equal (`mmor_eq_on_triggers`); the trees over a signature
+  whose operations are a sum are the coproduct (`COPRODUCT`) of the
+  trees over each part, with its arguments and responses fixed
+  (`it_coproduct`); for two effect signatures, `eff_coproduct`.
+- `Compat.v`: signatures (`SIG`: operations, with functors `sLf`,
+  `sBf` for arguments and responses; `sL`, `sB` are these functors at
+  the trees; `esig` for an effect signature) and the interaction trees
+  under the names of the paper (`itree`, `pure`, `fbind`, `fbot`,
+  `trig`).
   `Sets.v`: programs returning elements of sets (`sret`, `sbind`).
 - `Cases.v`: a tree over a signature is undefined, a return or an
   operation node (`itree_cases`); the three cases are distinct; returns
@@ -219,16 +261,17 @@ State and the logic.
 Higher-order effects: the argument or response domains of an operation
 may be built on the solution itself.
 
-- `DomEqUseG.v`: the solution over domain constructions (`GT`), the
-  signature built on it (`GSL`, `GSB`, `GSigT`), and the isomorphism
-  between `GT` and the trees over that signature (`gfoldTC`,
-  `gunfoldTC`, `gof_tree`, `gas_tree`); fold, the free monad property,
+- `DomEqUseG.v`: a signature given by domain functors of one unknown,
+  applied to the trees with values in `D` (`GFL`, `GFB`, `GSigT`); the
+  trees with values in `D` (`GT`) are the stored trees themselves;
+  fold, the free monad property,
   the coproduct, program equivalence and the rules of `dowp` at this
   signature (`G_fold`, `G_free`, `G_coproduct`, `G_cong_sound`,
   `G_dowp`); programs can be least fixed points in `GT`
   (`GT_fix_eq`).
-- `DomEqSum.v`: at the solution for the sum of two signatures, the
-  trees are the coproduct of the trees of each (`sum_coproduct`); an
+- `DomEqSum.v`: for the sum of two signatures, the trees are the
+  coproduct of the trees over each, with its arguments and responses
+  fixed (`sum_coproduct`); an
   interpretation of each gives one of the sum (`sum_hd`, `sum_interp`,
   `sum_interp_left`, `sum_interp_right`), and it is the only one
   (`sum_interp_unique`).
@@ -310,7 +353,8 @@ may be built on the solution itself.
   (`choare_tot_midloop`, `choare_tot_brkloop`); the while rules are
   derived from those of `DITWhile.v`, through `OneState.v`.
 - `CallccKDeep.v`: an induction principle on trees that goes inside the
-  bodies of call/cc (`deep_ind`).
+  bodies of call/cc (`deep_ind`); the deep copy is the identity, by the
+  canonicity of the system at one index (`sys_delta_least_at`).
 - `CallccKComplete.v`, `CallccKOps.v`: a congruence with a rule for the
   bodies of call/cc and equations 2 to 5; it is complete, alone and with
   any other operations (`cc_iff_ev`, `ccO_iff_ev`); equation 5 cannot be

@@ -47,7 +47,7 @@ Qed.
 Lemma towp_fbind (D E : DCPO) (m : itree F D) (k : CONT D (itree F E))
 (Q : CONT (DS E) TT) (s : St) :
 towp E (fbind m k) Q s =
-towp D m (dbind_post TT St sname (sL F) (sB F) (sdop TT S X)
+towp D m (dbind_post TT St sname (sLf F) (sBf F) (sdop TT S X)
   D E k Q) s.
 Proof.
 exact (swp_fbind TT S X D E m k Q s).

@@ -3,25 +3,37 @@ From HO Require Export Cong ITMonad.
 
 Set Implicit Arguments.
 
-(* a signature: operations, their arguments and their responses *)
-Record SIG : Type := { sA : Type; sL : sA -> DCPO; sB : sA -> DCPO }.
+(* a signature: operations, with functors for arguments and responses *)
+Record SIG : Type :=
+{ sA : Type; sLf : sA -> SADM DCPO; sBf : sA -> SADM DCPO }.
+
+(* the arguments and the responses, at the trees *)
+Abbreviation sL F := (NL (sA F) (sLf F) (sBf F)).
+Abbreviation sB F := (NB (sA F) (sLf F) (sBf F)).
+
+(* an effect signature: the arguments and responses are fixed DCPOs *)
+Definition esig (A : Type) (L B : A -> DCPO) : SIG :=
+{| sA := A; sLf := fun a => sconst DCPO (L a);
+   sBf := fun a => sconst DCPO (B a) |}.
+
+Arguments esig A L B : clear implicits.
 
 (* the new trees, under the names used for the trees of the paper *)
-Definition itree (F : SIG) (D : DCPO) : CPO := IT (sA F) (sL F) (sB F) D.
+Definition itree (F : SIG) (D : DCPO) : CPO := IT (sA F) (sLf F) (sBf F) D.
 
-Definition itree_monad (F : SIG) : MONAD := ITM (sA F) (sL F) (sB F).
+Definition itree_monad (F : SIG) : MONAD := ITM (sA F) (sLf F) (sBf F).
 
 Definition fbot (F : SIG) (D : DCPO) : itree F D := bot.
 
 Definition pure (F : SIG) (D : DCPO) (x : D) : itree F D :=
-ret_tree (sA F) (sL F) (sB F) D x.
+ret_tree (sA F) (sLf F) (sBf F) D x.
 
 Definition fbind (F : SIG) (D E : DCPO) (m : itree F D)
 (k : CONT D (itree F E)) : itree F E :=
-cont_fun (bindC (sA F) (sL F) (sB F) D E k) m.
+cont_fun (bindC (sA F) (sLf F) (sBf F) D E k) m.
 
 Definition trig (F : SIG) (a : sA F) (u : sL F a) : itree F (sB F a) :=
-trigger (sA F) (sL F) (sB F) a u.
+trigger (sA F) (sLf F) (sBf F) a u.
 
 Lemma pure_is_continuous (F : SIG) (D : DCPO) :
 is_continuous (P1 := D) (P2 := itree F D) (pure F D).
@@ -30,7 +42,7 @@ apply ret_tree_continuous.
 Qed.
 
 Definition fret (F : SIG) (D : DCPO) : CONT D (itree F D) :=
-retC (sA F) (sL F) (sB F) D.
+retC (sA F) (sLf F) (sBf F) D.
 
 Lemma fbind_pure (F : SIG) (D E : DCPO) (x : D) (f : CONT D (itree F E)) :
 fbind (pure F D x) f = fonc f x.
@@ -54,14 +66,14 @@ Qed.
 Lemma fbind_fret_right (F : SIG) (D : DCPO) (m : itree F D) :
 fbind m (fret F D) = m.
 Proof.
-exact (bind_ret_r (sA F) (sL F) (sB F) D m).
+exact (bind_ret_r (sA F) (sLf F) (sBf F) D m).
 Qed.
 
 Lemma fbind_is_continuous_fst (F : SIG) (D E : DCPO)
 (f : CONT D (itree F E)) :
 is_continuous (P1 := itree F D) (P2 := itree F E) (fun m => fbind m f).
 Proof.
-exact (cont (bindC (sA F) (sL F) (sB F) D E f)).
+exact (cont (bindC (sA F) (sLf F) (sBf F) D E f)).
 Qed.
 
 Lemma fbind_is_continuous_snd (F : SIG) (D E : DCPO) (m : itree F D) :
@@ -104,7 +116,7 @@ exact (@Equivalence_equiv (itree_monad F) R D).
 Qed.
 
 (* the constructions on trees are not unfolded from here on *)
-Global Opaque bindC ret_tree trigger IT.
+Global Opaque bindC ret_tree trigger IT tfoldC tunfoldC NTS tnode tret.
 
 (* arguments as before the move to DCPOs *)
 Arguments fbind_fbot [F] D [E] f.

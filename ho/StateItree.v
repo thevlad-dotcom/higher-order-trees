@@ -17,9 +17,7 @@ match a with Get => S | Put => const_adm U end.
 
 (* the State signature at the domain X: the states are ob S X *)
 Definition state_sig (S : ADM) (X : CPO) : SIG :=
-{| sA := sname;
-   sL := fun a => ob (stGL S a) X;
-   sB := fun a => ob (stGB S a) X |}.
+esig sname (fun a => ob (stGL S a) X) (fun a => ob (stGB S a) X).
 
 (* a fixed domain of states: the constant construction *)
 Definition state_effect (St : DCPO) : SIG := state_sig (const_adm St) UP.
@@ -90,7 +88,7 @@ Section Sound.
 Variable T : MONAD.
 Variable h : forall a : sname, CONT (sL F a) (T (sB F a)).
 
-Local Abbreviation th := (interp_mor sname (sL F) (sB F) T h).
+Local Abbreviation th := (interp_mor sname (sLf F) (sBf F) T h).
 Local Abbreviation gE := (fonc (h Get) tt : T St).
 Local Abbreviation pE := (fonc (h Put) : St -> T U).
 
@@ -110,7 +108,7 @@ Local Abbreviation thC := (fun D : DCPO =>
 
 Lemma th_trig (a : sname) (u : sL F a) : th (sB F a) (trig F a u) = fonc (h a) u.
 Proof.
-exact (interp_mor_trigger sname (sL F) (sB F) T h a u).
+exact (interp_mor_trigger sname (sLf F) (sBf F) T h a u).
 Qed.
 
 Lemma th_fget : th St fget = gE.
@@ -301,7 +299,7 @@ rewrite ret_left. reflexivity.
 Qed.
 
 Definition state_interp : MONAD_MORPHISM (itree_monad F) SM :=
-interp_mor sname (sL F) (sB F) SM state_hd.
+interp_mor sname (sLf F) (sBf F) SM state_hd.
 
 (* congruent trees have the same interpretation *)
 Theorem state_interp_sound (D : DCPO) (m1 m2 : itree F D) :

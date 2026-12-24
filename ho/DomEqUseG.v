@@ -1,46 +1,28 @@
-From HO Require Export TreeAlpha Compat DITWp ITCoprod ITCong Sets.
+From HO Require Export Compat DITWp ITCoprod ITCong Sets.
 
 Unset Implicit Arguments.
 
-(* the trees are unfolded here, to see them as the solution *)
-Local Transparent IT.
-
-(* the solution over admissible constructions, and its isomorphism *)
+(* a signature given by domain functors of one unknown: the stored trees *)
 Section DomEqAdm.
 
 Variable A : Type.
 Variables GL GB : A -> ADM.
 Variable D : DCPO.
 
+(* the arguments and the responses, at a CPO *)
 Definition GSL (X : CPO) (a : A) : DCPO := ob (GL a) X.
 Definition GSB (X : CPO) (a : A) : DCPO := ob (GB a) X.
 
-(* the solution *)
-Definition GT : CPO := TS A GL GB D.
+(* the functors, applied to the trees with values in D *)
+Definition GFL (a : A) : SADM DCPO := sat DCPO D (GL a).
+Definition GFB (a : A) : SADM DCPO := sat DCPO D (GB a).
 
-(* the trees over the signature built on the solution, to it and back *)
-Definition gfoldTC : CONT (IT A (GSL GT) (GSB GT) D) GT :=
-alpha A GL GB D.
-Definition gunfoldTC : CONT GT (IT A (GSL GT) (GSB GT) D) :=
-alpha_inv A GL GB D.
-
-Definition gfold_T (s : IT A (GSL GT) (GSB GT) D) : GT := fonc gfoldTC s.
-Definition gunfold_T (t : GT) : IT A (GSL GT) (GSB GT) D := fonc gunfoldTC t.
-
-Theorem gfold_unfold_T (t : GT) : gfold_T (gunfold_T t) = t.
-Proof.
-exact (alpha_alpha_inv A GL GB D t).
-Qed.
-
-Theorem gunfold_fold_T (s : IT A (GSL GT) (GSB GT) D) :
-gunfold_T (gfold_T s) = s.
-Proof.
-exact (alpha_inv_alpha A GL GB D s).
-Qed.
+(* the trees with values in D: they are the stored trees *)
+Definition GT : CPO := IT A GFL GFB D.
 
 End DomEqAdm.
 
-(* the constructions on trees, at the solution over admissible constructions *)
+(* the constructions on trees, for such a signature *)
 Section DomEqUseG.
 
 Variable A : Type.
@@ -50,69 +32,48 @@ Variable D : DCPO.
 Local Abbreviation TT := (GT A GL GB D).
 Local Abbreviation LT := (GSL A GL TT).
 Local Abbreviation BT := (GSB A GB TT).
+Local Abbreviation FL := (GFL A GL D).
+Local Abbreviation FB := (GFB A GB D).
 
-(* the signature built on the solution *)
-Definition GSigT : SIG := {| sA := A; sL := LT; sB := BT |}.
-
-(* the solution, as trees over this signature, and back *)
-Definition gas_tree (t : TT) : Compat.itree GSigT D := gunfold_T A GL GB D t.
-Definition gof_tree (m : Compat.itree GSigT D) : TT := gfold_T A GL GB D m.
-
-Lemma gof_as_tree (t : TT) : gof_tree (gas_tree t) = t.
-Proof.
-exact (gfold_unfold_T A GL GB D t).
-Qed.
-
-Lemma gas_of_tree (m : Compat.itree GSigT D) : gas_tree (gof_tree m) = m.
-Proof.
-exact (gunfold_fold_T A GL GB D m).
-Qed.
+(* the signature *)
+Definition GSigT : SIG := {| sA := A; sLf := FL; sBf := FB |}.
 
 (* the monad of trees over this signature, for every value domain *)
 Definition G_monad : MONAD := Compat.itree_monad GSigT.
 
 (* fold and the free monad property *)
-Definition G_fold :=
-fold A LT BT D.
-Definition G_fold_unique :=
-fold_unique A LT BT D.
-Definition G_interp := interp A LT BT.
-Definition G_free := ITM_free A LT BT.
+Definition G_fold := fold A FL FB D.
+Definition G_fold_unique := fold_unique A FL FB D.
+Definition G_interp := interp A FL FB.
+Definition G_free := ITM_free A FL FB.
 
-(* a fold on the solution itself goes through the isomorphism *)
-Definition gfold_on_T (Y : CPO) (g : Lab A LT D -> CONT (Pos A BT) Y -> Y)
-(gk : forall l, is_continuous (P1 := CONT_DCPO (Pos A BT) Y) (P2 := Y) (g l))
-(gl : forall k, is_continuous (P1 := Lab A LT D) (P2 := Y)
-  (fun l => g l k)) : CONT TT Y :=
-ccomp (G_fold Y g gk gl) (gunfoldTC A GL GB D).
-
-(* the coproduct with the trees over any other signature *)
+(* trees over these arguments and responses, fixed, and another effect *)
 Definition G_coproduct (A2 : Type) (L2 B2 : A2 -> DCPO) :=
-it_coproduct LT BT L2 B2.
+eff_coproduct A A2 LT BT L2 B2.
 
 (* equivalent programs have the same interpretation *)
-Definition G_cong := it_cong A LT BT.
-Definition G_cong_sound := it_cong_sound A LT BT.
+Definition G_cong := it_cong A FL FB.
+Definition G_cong_sound := it_cong_sound A FL FB.
 
 (* weakest preconditions with states in a domain, and their rules *)
 Definition G_dowp (V : CPO) (St : DCPO) :=
-dowp V St A LT BT.
+dowp V St A FL FB.
 Definition G_dowp_bot (V : CPO)
-(St : DCPO) := dowp_bot V St A LT BT.
+(St : DCPO) := dowp_bot V St A FL FB.
 Definition G_dowp_ret (V : CPO)
-(St : DCPO) := dowp_ret V St A LT BT.
+(St : DCPO) := dowp_ret V St A FL FB.
 Definition G_dowp_trigger (V : CPO)
-(St : DCPO) := dowp_trigger V St A LT BT.
+(St : DCPO) := dowp_trigger V St A FL FB.
 Definition G_dowp_bind (V : CPO)
-(St : DCPO) := dowp_bind V St A LT BT.
+(St : DCPO) := dowp_bind V St A FL FB.
 Definition G_dowp_vis (V : CPO)
-(St : DCPO) := dowp_vis V St A LT BT.
+(St : DCPO) := dowp_vis V St A FL FB.
 Definition G_dowp_monotone (V : CPO)
-(St : DCPO) := dowp_monotone V St A LT BT.
+(St : DCPO) := dowp_monotone V St A FL FB.
 Definition G_dowp_continuous (V : CPO)
-(St : DCPO) := dowp_continuous V St A LT BT.
+(St : DCPO) := dowp_continuous V St A FL FB.
 Definition G_dowp_cong (V : CPO)
-(St : DCPO) := dowp_cong V St A LT BT.
+(St : DCPO) := dowp_cong V St A FL FB.
 
 (* programs can be least fixed points in the solution *)
 Lemma GT_fix_eq (f : TT -> TT) :

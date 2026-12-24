@@ -19,15 +19,17 @@ Variable Inv : itree F D -> St -> Prop.
 Local Abbreviation A := (sA F).
 Local Abbreviation L := (sL F).
 Local Abbreviation B := (sB F).
+Local Abbreviation FL := (sLf F).
+Local Abbreviation FB := (sBf F).
 Local Abbreviation PR := (itree F D).
 Local Abbreviation SM := (DSN V St).
 Local Abbreviation SMD := (functor SM D).
 Local Abbreviation NQ := (CONT (QD V (DSt St D)) V).
 Local Abbreviation NQD := (CONT_DCPO (QD V (DSt St D)) V).
-Local Abbreviation GA := (ga A L B SM op D D (retM SM D)).
-Local Abbreviation FS := (fold_step A L B D SMD GA
-  (ga_cont_k A L B SM op D D (retM SM D))
-  (ga_cont_l A L B SM op D D (retM SM D))).
+Local Abbreviation GA := (ga A FL FB SM op D D (retM SM D)).
+Local Abbreviation FS := (fold_step A FL FB D SMD GA
+  (ga_cont_k A FL FB SM op D D (retM SM D))
+  (ga_cont_l A FL FB SM op D D (retM SM D))).
 Local Abbreviation TC := (PR).
 Local Abbreviation YC := (SMD).
 
@@ -66,7 +68,7 @@ Lemma inv_step (phi : CONT PR SMD) :
 forall t s, Inv t s -> ev (FS phi) t s = bot.
 Proof.
 intros IH t s HI.
-change (fonc (fonc (step_fun A L B D SMD GA phi t
+change (fonc (fonc (step_fun A FL FB D SMD GA phi t
   : CONT St (N V (DSt St D))) s : NQ) Q = bot).
 unfold step_fun, gs. cbn [fst snd].
 destruct (itree_cases F D t) as [-> | [(x & ->) | (a & u & k & ->)]].
@@ -75,19 +77,19 @@ destruct (itree_cases F D t) as [-> | [(x & ->) | (a & u & k & ->)]].
 - rewrite Root_impureC.
   change (dstate_wp V St D
     (bind (DSN V St) (B a) D (fonc (op a) u)
-       (ccomp (kids A L B D SMD phi (impureC F D a u k)) (sgC A B a)))
+       (ccomp (kids A FL FB D SMD phi (impureC F D a u k)) (sgC A B a)))
     Q s = bot).
   rewrite dstate_wp_bind.
   apply (inv_node a u k s HI).
   intros b s' HI'.
   rewrite dstate_post_apply.
-  change (ev phi (Kid A L B D (impureC F D a u k) (sg A (fun a => B a) a b)) s' = bot).
+  change (ev phi (Kid A FL FB D (impureC F D a u k) (sg A (fun a => B a) a b)) s' = bot).
   rewrite (Kid_impureC F D a u k b).
   exact (IH (fonc k b) s' HI').
 Qed.
 
 Theorem inv_dowp (t : PR) (s : St) :
-Inv t s -> dowp V St A L B op D t Q s = bot.
+Inv t s -> dowp V St A FL FB op D t Q s = bot.
 Proof.
 intro HI.
 change (ev (ffix (X := CONT_CPO TC YC) FS) t s = bot).
@@ -126,9 +128,8 @@ Local Abbreviation ST := (GSigT SA GL GB U).
 Local Abbreviation PR := (Compat.itree ST U).
 Local Abbreviation LS := (GSL SA GL TP).
 Local Abbreviation BS := (GSB SA GB TP).
-Local Abbreviation toT := (gof_tree SA GL GB U).
-Local Abbreviation ofT := (gas_tree SA GL GB U).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB U).
+Local Abbreviation FLS := (GFL SA GL U).
+Local Abbreviation FBS := (GFB SA GB U).
 
 (* reading and writing the state, and printing *)
 Definition kget (k : CONT St PR) : PR := impureC ST U (inl Get) tt k.
@@ -141,7 +142,7 @@ impureC ST U (inr OPrint) n (cstC U PR m).
 Definition fstC : CONT St TT :=
 @Build_CONT St TT fst (fst_is_continuous TT (discrete_DCPO nat)).
 
-Definition srun : PR := kget (ccomp ofTC fstC).
+Definition srun : PR := kget fstC.
 
 (* after printing n: stop at 1, otherwise store the next number and run the stored tree *)
 Definition scont (p : TT) (n : nat) : PR :=
@@ -183,7 +184,7 @@ Definition sbodyK : CONT St PR :=
 
 (* the body: read the number, print it, and go on *)
 Definition sbody : PR := kget sbodyK.
-Definition sloop : TT := toT sbody.
+Definition sloop : TT := sbody.
 
 (* from n: store the body with n, and run the stored tree *)
 Definition sknot (n : nat) : PR := kput (sloop, n) srun.
@@ -204,7 +205,7 @@ sum_hd sname oop stGLs stGBs ouGL ouGB U SMS sy_st sy_ou.
 
 (* weakest liberal precondition *)
 Definition swlp (m : PR) (Q : CONT (DSt St U) LT) (s : St) : Prop :=
-dowp LT St SA LS BS sy_op U m Q s.
+dowp LT St SA FLS FBS sy_op U m Q s.
 
 (* the postcondition: the number is 1 *)
 Lemma q1_continuous :
@@ -263,7 +264,7 @@ destruct HI as [(m & E) | (Ep & [E | [E | [E | E]]])];
   apply (HR (sloop, n) (sloop, n)).
   right. split; [reflexivity | ].
   right. left. cbn [fonc ccomp fstC fst]. unfold sloop.
-  exact (gas_of_tree SA GL GB U sbody).
+   reflexivity.
 - subst p. unfold sbody, kget in E.
   assert (Ea := impureC_name ST U _ _ _ _ _ _ E). subst a.
   destruct (impureC_injective ST U _ _ _ _ _ E) as [Eu Ek]. subst u k.

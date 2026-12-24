@@ -65,9 +65,8 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation toTC := (gfoldTC SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation ED := (CONT_DCPO D TT).
 Local Abbreviation R := (pob ansA TP).
 Local Abbreviation KD := (CONT_DCPO D R).
@@ -78,19 +77,18 @@ Local Abbreviation putK := (HOCallccKStore.putK D).
 Local Abbreviation cccong := (cccong D ansA A2 GL2 GB2 (tauSO D)).
 
 (* the stored function that returns its value, and its call/cc variant *)
-Definition eRet : ED := ccomp toTC (fret ST D).
+Definition eRet : ED := (fret ST D).
 
 Definition cstK : CONT TT (CONT_DCPO KD TT) :=
 @Build_CONT TT (CONT_DCPO KD TT) (cstC KD TT) (cstC_continuous KD TT).
 
-Definition eCc : ED := ccomp toTC (ccomp ccC (ccomp cstK eRet)).
+Definition eCc : ED := (ccomp ccC (ccomp cstK eRet)).
 
 (* their trees are congruent, by equation (1) *)
-Lemma eRet_eCc_cong (d : D) : cccong D (ofT (fonc eRet d)) (ofT (fonc eCc d)).
+Lemma eRet_eCc_cong (d : D) : cccong D (fonc eRet d) (fonc eCc d).
 Proof.
-change (cccong D (ofT (toT (pure ST D d)))
-  (ofT (toT (ccT (cstC KD TT (toT (pure ST D d))))))).
-rewrite !gas_of_tree.
+change (cccong D (pure ST D d)
+  (ccT (cstC KD TT (pure ST D d)))).
 apply condcong_sym. apply cccong_eq. apply cceq1. intro k. reflexivity.
 Qed.
 
@@ -98,7 +96,7 @@ Qed.
 Lemma ret_not_le_cc (h : CONT KD TT) : ~ pure ST D d0 <= ccT h.
 Proof.
 intro H.
-apply (continuous_implies_monotonic _ (Root_continuous SA LT BT D)) in H.
+apply (continuous_implies_monotonic _ (Root_continuous SA FLT FBT D)) in H.
 unfold pure, ccT, trigger, ret_tree, vis in H.
 rewrite !Root_NodeC in H.
 apply lift_is_rev_monotonic in H.
@@ -109,10 +107,8 @@ Lemma eRet_not_le : ~ eRet <= eCc.
 Proof.
 intro H.
 assert (H0 : fonc eRet d0 <= fonc eCc d0) by exact (H d0).
-apply (continuous_implies_monotonic _ (cont (gunfoldTC SA GL GB D))) in H0.
-change (ofT (toT (pure ST D d0)) <=
-  ofT (toT (ccT (cstC KD TT (toT (pure ST D d0)))))) in H0.
-rewrite !gas_of_tree in H0.
+change ((pure ST D d0) <=
+  (ccT (cstC KD TT (pure ST D d0)))) in H0.
 exact (ret_not_le_cc _ H0).
 Qed.
 
@@ -120,13 +116,13 @@ Qed.
 Lemma out_not_bot : pure OutSig D d0 <> bot.
 Proof.
 intro H.
-assert (E := f_equal (Root (sA OutSig) (sL OutSig) (sB OutSig) D) H).
+assert (E := f_equal (Root (sA OutSig) (sLf OutSig) (sBf OutSig) D) H).
 unfold pure, ret_tree in E. rewrite Root_NodeC, Root_bot in E. discriminate E.
 Qed.
 
 (* congruent stored trees, yet put of each has a different denotation *)
 Theorem put_cond_unsound :
-(forall d, cccong D (ofT (fonc eRet d)) (ofT (fonc eCc d))) /\
+(forall d, cccong D (fonc eRet d) (fonc eCc d)) /\
 exists (m : PR) (kappa : CONT D R) (s : ED),
   evs (putK eRet m) kappa s <> evs (putK eCc m) kappa s.
 Proof.

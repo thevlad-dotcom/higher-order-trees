@@ -17,7 +17,7 @@ Qed.
 
 (* output events: print a number *)
 Definition OutSig : SIG :=
-{| sA := unit; sL := fun _ => discrete_DCPO nat; sB := fun _ => U |}.
+esig unit (fun _ => discrete_DCPO nat) (fun _ => U).
 
 Definition print (R : DCPO) (n : nat) (m : Compat.itree OutSig R) :
 Compat.itree OutSig R :=

@@ -13,7 +13,7 @@ Variable C : CPO.
 Local Coercion cont_fun : CONT >-> Funclass.
 Local Abbreviation PosF := (Pos (sA F) (sB F)).
 Local Abbreviation LabD := (Lab (sA F) (sL F) D).
-Local Abbreviation okD := (ok (sA F) (sL F) (sB F) D).
+Local Abbreviation okD := (ok (sA F) (sLf F) (sBf F) D).
 
 (* what to do at a return, and at an operation node *)
 Variable f : CONT D C.
@@ -62,30 +62,30 @@ exact (H (sg (sA F) (fun a => sB F a) a b) eq_refl).
 Qed.
 
 Definition itfold : CONT (itree F D) C :=
-fold (sA F) (sL F) (sB F) D C gst gst_cont_k gst_cont_l.
+fold (sA F) (sLf F) (sBf F) D C gst gst_cont_k gst_cont_l.
 
 Lemma itfold_bot : itfold (fbot F D) = bot.
 Proof.
-exact (fold_no_root (sA F) (sL F) (sB F) D C gst gst_cont_k gst_cont_l
+exact (fold_no_root (sA F) (sLf F) (sBf F) D C gst gst_cont_k gst_cont_l
   _ (Root_fbot F D)).
 Qed.
 
 Lemma itfold_pure (x : D) : itfold (pure F D x) = f x.
 Proof.
-exact (fold_root (sA F) (sL F) (sB F) D C gst gst_cont_k gst_cont_l
+exact (fold_root (sA F) (sLf F) (sBf F) D C gst gst_cont_k gst_cont_l
   (pure F D x) (lret (sA F) (sL F) D x)
-  (Root_NodeC (sA F) (sL F) (sB F) D _ _)).
+  (Root_NodeC (sA F) (sLf F) (sBf F) D _ _)).
 Qed.
 
 Lemma itfold_impure (a : sA F) (u : sL F a) (k : CONT (sB F a) (itree F D)) :
 itfold (impureC F D a u k) = g a u (ccomp itfold k).
 Proof.
 etransitivity.
-{ exact (fold_root (sA F) (sL F) (sB F) D C gst gst_cont_k gst_cont_l
+{ exact (fold_root (sA F) (sLf F) (sBf F) D C gst gst_cont_k gst_cont_l
     (impureC F D a u k) (lop (sA F) (sL F) D a u)
-    (Root_NodeC (sA F) (sL F) (sB F) D _ _)). }
+    (Root_NodeC (sA F) (sLf F) (sBf F) D _ _)). }
 cbn [gst lop sg]. f_equal. apply CONT_equal. extensionality b.
-change (itfold (Kid (sA F) (sL F) (sB F) D (impureC F D a u k)
+change (itfold (Kid (sA F) (sLf F) (sBf F) D (impureC F D a u k)
   (sg (sA F) (fun a => sB F a) a b)) = itfold (k b)).
 now rewrite (Kid_impureC F D a u k b).
 Qed.
@@ -119,7 +119,7 @@ Proof.
 apply (itfold_unique F D (itree F E) k (fun a u k' => impureC F E a u k')
   (fun a u => impureC_continuous_k F E a u)
   (fun a k' => impureC_continuous_u F E a k')
-  (bindC (sA F) (sL F) (sB F) D E k)).
+  (bindC (sA F) (sLf F) (sBf F) D E k)).
 - apply fbind_fbot.
 - intro x. apply fbind_pure.
 - intros a u k'. apply fbind_impureC.
@@ -150,18 +150,18 @@ exact (comp_is_continuous (P1 := sL F a) (P2 := M (sB F a)) (P3 := M D)
 Qed.
 
 Theorem interp_is_fold (t : itree F D) :
-fonc (interp (sA F) (sL F) (sB F) M hd D) t =
+fonc (interp (sA F) (sLf F) (sBf F) M hd D) t =
 fonc (itfold F D (M D) (retM M D)
   (fun a u k => bind M (sB F a) D (fonc (hd a) u) k)
   den_g_cont_k den_g_cont_u) t.
 Proof.
 apply (itfold_unique F D (M D) (retM M D)
   (fun a u k => bind M (sB F a) D (fonc (hd a) u) k)
-  den_g_cont_k den_g_cont_u (interp (sA F) (sL F) (sB F) M hd D)).
-- exact (interp_strict (sA F) (sL F) (sB F) M hd D).
-- intro x. exact (interp_ret (sA F) (sL F) (sB F) M hd D x).
+  den_g_cont_k den_g_cont_u (interp (sA F) (sLf F) (sBf F) M hd D)).
+- exact (interp_strict (sA F) (sLf F) (sBf F) M hd D).
+- intro x. exact (interp_ret (sA F) (sLf F) (sBf F) M hd D x).
 - intros a u k. unfold interp, impureC.
-  rewrite (foldA_vis (sA F) (sL F) (sB F) M hd D D (retM M D) a u).
+  rewrite (foldA_vis (sA F) (sLf F) (sBf F) M hd D D (retM M D) a u).
   f_equal. apply CONT_equal. extensionality y. cbn [ccomp fonc].
   unfold sgextC, sgC. cbn [fonc].
   now rewrite (sgext_at (sA F) (fun a => sB F a) (itree F D) a (fonc k) y).

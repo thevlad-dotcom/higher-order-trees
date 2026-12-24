@@ -14,19 +14,21 @@ Variables GL2 GB2 : A2 -> ADM.
 Local Abbreviation SA := (ccop + A2)%type.
 Local Abbreviation GL := (GL12 ccop A2 (ccGL D ansA) GL2).
 Local Abbreviation GB := (GB12 ccop A2 (ccGB D) GB2).
-Local Abbreviation T := (TS SA GL GB D).
+Local Abbreviation T := (GT SA GL GB D).
+Local Abbreviation FL := (GFL SA GL D).
+Local Abbreviation FB := (GFB SA GB D).
 Local Abbreviation L := (fun a => ob (GL a) T).
 Local Abbreviation B := (fun a => ob (GB a) T).
-Local Abbreviation NF := (fun a => ob (prod_adm (GL a) (fun_adm (GB a) par_padm)) T).
-Local Abbreviation SD := (ob (sum_adm (const_adm D) (node_adm SA GL GB)) T).
-Local Abbreviation SF := (sum_fam (const_adm D) (node_adm SA GL GB) T).
-Local Abbreviation G := (tree_padm SA GL GB D).
-Local Abbreviation FT := (pob G T).
-Local Abbreviation unfold := (fonc (tunfoldC SA GL GB D)).
-Local Abbreviation fold := (fonc (tfoldC SA GL GB D)).
-Local Abbreviation tb := (tbot SA GL GB D).
-Local Abbreviation ret := (tret SA GL GB D).
-Local Abbreviation node := (tnode SA GL GB D).
+Local Abbreviation NF := (NNF SA FL FB D).
+Local Abbreviation SD := (NSD SA FL FB D).
+Local Abbreviation SF := (NSF SA FL FB D).
+Local Abbreviation G := (ntree_padm SA FL FB D).
+Local Abbreviation FT := (NFT SA FL FB D).
+Local Abbreviation unfold := (fonc (tunfoldC SA FL FB D)).
+Local Abbreviation fold := (fonc (tfoldC SA FL FB D)).
+Local Abbreviation tb := (tbot SA FL FB D).
+Local Abbreviation ret := (tret SA FL FB D).
+Local Abbreviation node := (tnode SA FL FB D).
 Local Abbreviation KA := (ob (kA D ansA) T).
 
 (* the argument of an operation, with f applied to the values of call/cc bodies *)
@@ -70,8 +72,8 @@ apply (sg_case_continuous SA NF T (pnode f)). intro a.
 unfold pnode, sg. cbn [projT1 projT2].
 exact (comp_is_continuous (P1 := NF a)
   (P2 := PROD_DCPO (L a) (CONT_DCPO (B a) T)) (P3 := T)
-  (fonc (tnodeC SA GL GB D a)) (fun x => (mapArg f a (fst x), ccomp f (snd x)))
-  (cont (tnodeC SA GL GB D a))
+  (fonc (tnodeC SA FL FB D a)) (fun x => (mapArg f a (fst x), ccomp f (snd x)))
+  (cont (tnodeC SA FL FB D a))
   (pairing_is_continuous (NF a) (L a) (CONT_DCPO (B a) T)
      (fun x => mapArg f a (fst x)) (fun x => ccomp f (snd x))
      (comp_is_continuous (P1 := NF a) (P2 := L a) (P3 := L a) (mapArg f a) fst
@@ -88,8 +90,8 @@ Proof.
 destruct p as (a & (u & k)). unfold pnode. cbn [projT1 projT2 fst snd].
 exact (comp_is_continuous (P1 := CONT_DCPO T T)
   (P2 := PROD_DCPO (L a) (CONT_DCPO (B a) T)) (P3 := T)
-  (fonc (tnodeC SA GL GB D a)) (fun f => (mapArg f a u, ccomp f k))
-  (cont (tnodeC SA GL GB D a))
+  (fonc (tnodeC SA FL FB D a)) (fun f => (mapArg f a u, ccomp f k))
+  (cont (tnodeC SA FL FB D a))
   (pairing_is_continuous (CONT_DCPO T T) (L a) (CONT_DCPO (B a) T)
      (fun f => mapArg f a u) (fun f => ccomp f k)
      (mapArg_cont_f a u) (ccomp_continuous_fst (B a) T T k))).
@@ -102,7 +104,7 @@ Lemma pcase_cont_s (f : CONT T T) :
 is_continuous (P1 := SD) (P2 := T) (pcase f).
 Proof.
 exact (scase_is_continuous SF T ret (pnode f)
-  (tret_continuous SA GL GB D) (pnode_cont_p f)).
+  (tret_continuous SA FL FB D) (pnode_cont_p f)).
 Qed.
 
 Definition Psi_fun (f : CONT T T) (t : T) : T := sext SD T (pcase f) (unfold t).
@@ -113,7 +115,7 @@ Proof.
 exact (comp_is_continuous (P1 := T) (P2 := LIFT_DCPO SD) (P3 := T)
   (sext SD T (pcase f)) unfold
   (sext_continuous SD T (pcase f) (pcase_cont_s f))
-  (cont (tunfoldC SA GL GB D))).
+  (cont (tunfoldC SA FL FB D))).
 Qed.
 
 Definition Psi (f : CONT T T) : CONT T T :=
@@ -185,10 +187,10 @@ apply (ffix_ind (X := CONT_CPO T T) Psi (fun f => forall t, fonc f t <= t)).
     (fun f => fonc f t) t (eval_at_continuous T T t)).
 - intro t. apply @bot_least.
 - intros f IH t.
-  destruct (tree_cases SA GL GB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
+  destruct (tree_cases SA FL FB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
   + rewrite Psi_bot. apply refl.
   + rewrite Psi_ret. apply refl.
-  + rewrite Psi_node. apply (proj2 (node_le SA GL GB D a _ _ _ _)). split.
+  + rewrite Psi_node. apply (proj2 (node_le SA FL FB D a _ _ _ _)). split.
     * now apply mapArg_le.
     * intro b. apply IH.
 Qed.
@@ -199,59 +201,69 @@ exact (eq_trans (f_equal (fun h : CONT T T => fonc h (ret x))
   (eq_sym deep_fix)) (Psi_ret deepC x)).
 Qed.
 
-Local Abbreviation qn n :=
-  (ep_lim (fun n0 => gDn (pob G) n0) (gpn (pob G) (ar G)) n).
+(* the deep copy at the values D, the identity at the other values *)
+Local Abbreviation TT := (NTS SA FL FB).
 
-(* every level of a tree is below its deep copy *)
-Lemma level_le_deep (n : nat) (t : T) :
-fonc (emb (qn n)) (fonc (prj (qn n)) t) <= fonc deepC t.
+Definition deeps (j : DCPO) : CONT (TT j) (TT j) :=
+match oracle (j = D) with
+| left e => eq_rect_r (fun j => CONT (TT j) (TT j)) deepC e
+| right _ => idC (TT j)
+end.
+
+Lemma deeps_D : deeps D = deepC.
 Proof.
-revert t. induction n as [|n IH]; intro t.
-- apply (trans _ (@bot T)); [ | apply @bot_least].
-  destruct (fonc (prj (qn 0)) t).
-  exact (emb_pbot UP T (qn 0)).
-- rewrite <- (alpha_level (pob G) (ar G) (ar_comp G) (ar_lub G) n).
-  change (fold (fonc (emb (grn (pob G) (ar G) n))
-    (fonc (prj (grn (pob G) (ar G) n)) (unfold t))) <= fonc deepC t).
-  destruct (tree_cases SA GL GB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
-  + rewrite tunfold_bot. change (fold lbot <= fonc deepC tb).
-    rewrite (fold_lbot SA GL GB D). apply (bot_le SA GL GB D).
-  + rewrite tunfold_ret, deep_ret. change (ret x <= ret x). apply refl.
-  + rewrite tunfold_node, deep_node.
-    rewrite (tree_le SA GL GB D), (tree_unfold_fold SA GL GB D), tunfold_node.
-    apply (proj2 (ft_le SA GL GB D _ _)).
-    apply (proj2 (sinr_le SF _ _)).
-    apply (proj2 (sg_le_same SA NF a _ _)).
-    split.
-    * destruct a as [[ | ] | a]; cbn [mapArg].
-      -- intro c.
-         change (fonc (emb (qn n)) (fonc (prj (qn n)) (fonc u
-           (fonc (emb (ar (kA D ansA) (gDn (pob G) n) T (qn n)))
-              (fonc (prj (ar (kA D ansA) (gDn (pob G) n) T (qn n))) c))))
-           <= fonc deepC (fonc u c)).
-         apply (trans _ (fonc (emb (qn n)) (fonc (prj (qn n)) (fonc u c)))).
-         ++ apply (continuous_implies_monotonic _ (cont (emb (qn n)))).
-            apply (continuous_implies_monotonic _ (cont (prj (qn n)))).
-            apply (continuous_implies_monotonic _ (cont u)).
-            apply emb_prj.
-         ++ apply IH.
-      -- apply emb_prj.
-      -- apply emb_prj.
-    * intro b. cbn.
-      apply (trans _ (fonc deepC (fonc k
-        (fonc (emb (ar (GB a) (gDn (pob G) n) T (qn n)))
-           (fonc (prj (ar (GB a) (gDn (pob G) n) T (qn n))) b))))).
-      -- apply IH.
-      -- apply (continuous_implies_monotonic _ (cont deepC)).
-         apply (continuous_implies_monotonic _ (cont k)).
-         apply emb_prj.
+unfold deeps. destruct (oracle (D = D)) as [e | ne]; [ | now elim ne].
+now rewrite (proof_irrelevance _ e eq_refl).
 Qed.
 
-(* every tree is below its deep copy *)
+Lemma deeps_other (j : DCPO) : j = D \/ deeps j = idC (TT j).
+Proof.
+unfold deeps. destruct (oracle (j = D)) as [e | ne]; [now left | now right].
+Qed.
+
+(* the action of a construction on a function below the identity *)
+Lemma endo_le (G0 : ADM0) (X : CPO) (h : CONT X X) (u : ob G0 X) :
+(forall x, fonc h x <= x) -> fonc (endo G0 X h) u <= u.
+Proof.
+intro H. apply (trans _ (fonc (endo G0 X (idC X)) u)).
+- apply endo_mono. exact H.
+- rewrite endo_id. apply refl.
+Qed.
+
+(* every tree is below its deep copy: by the canonicity of the system *)
 Lemma le_deep (t : T) : t <= fonc deepC t.
 Proof.
-apply (proj2 (gq_lub (pob G) (ar G) t)).
-intros y (n & ->). apply level_le_deep.
+rewrite <- deeps_D.
+apply (sys_delta_least_at DCPO (ntree_padm SA FL FB) D deeps deeps_other).
+intro x.
+change (fold (fonc (sact DCPO (ntree_padm SA FL FB D) TT deeps) (unfold x)) <=
+  fonc (deeps D) x).
+rewrite deeps_D.
+destruct (tree_cases SA FL FB D x) as [-> | [(y & ->) | (a & u & k & ->)]].
+- rewrite tunfold_bot. change (fold lbot <= fonc deepC tb).
+  rewrite (tfold_lbot SA FL FB D). apply (bot_le SA FL FB D).
+- rewrite tunfold_ret, deep_ret. change (ret y <= ret y). apply refl.
+- rewrite tunfold_node, deep_node.
+  change (node a (fonc (endo (GL a) T (deeps D)) u)
+      (ccomp (deeps D) (ccomp k (endo (GB a) T (deeps D)))) <=
+    node a (mapArg deepC a u) (ccomp deepC k)).
+  rewrite deeps_D.
+  apply (node_le SA FL FB D). split.
+  + destruct a as [[ | ] | a]; cbn [mapArg].
+    * intro c.
+      change (fonc deepC (fonc u (fonc (endo (kA D ansA) T deepC) c)) <=
+        fonc deepC (fonc u c)).
+      apply (continuous_implies_monotonic _ (cont deepC)).
+      apply (continuous_implies_monotonic _ (cont u)).
+      apply endo_le. exact deep_le.
+    * apply endo_le. exact deep_le.
+    * apply endo_le. exact deep_le.
+  + intro b.
+    change (fonc deepC (fonc k (fonc (endo (GB a) T deepC) b)) <=
+      fonc deepC (fonc k b)).
+    apply (continuous_implies_monotonic _ (cont deepC)).
+    apply (continuous_implies_monotonic _ (cont k)).
+    apply endo_le. exact deep_le.
 Qed.
 
 (* the deep copy is the identity *)
@@ -283,7 +295,7 @@ apply (ffix_ind (X := CONT_CPO T T) Psi (fun f => forall t, P (fonc f t))).
     Hadm (eval_at_continuous T T t)).
 - intro t. exact Hb.
 - intros f IH t.
-  destruct (tree_cases SA GL GB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
+  destruct (tree_cases SA FL FB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
   + rewrite Psi_bot. exact Hb.
   + rewrite Psi_ret. apply Hr.
   + rewrite Psi_node. destruct a as [[ | ] | a]; cbn [mapArg].
@@ -307,47 +319,40 @@ Variables GL2 GB2 : A2 -> ADM.
 Local Abbreviation SA := (ccop + A2)%type.
 Local Abbreviation GL := (GL12 ccop A2 (ccGL D ansA) GL2).
 Local Abbreviation GB := (GB12 ccop A2 (ccGB D) GB2).
-Local Abbreviation T := (TS SA GL GB D).
+Local Abbreviation T := (GT SA GL GB D).
+Local Abbreviation FL := (GFL SA GL D).
+Local Abbreviation FB := (GFB SA GB D).
 Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL T).
 Local Abbreviation BT := (GSB SA GB T).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
-Local Abbreviation toTC := (gfoldTC SA GL GB D).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB D).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation R := (pob ansA T).
 Local Abbreviation KD := (CONT_DCPO D R).
 Local Abbreviation callccK := (CallccKGen.callccK D ansA A2 GL2 GB2).
 
-Lemma toT_impureC (a : SA) (u : LT a) (k : CONT (BT a) PR) :
-toT (impureC ST D a u k) = tnode SA GL GB D a u (ccomp toTC k).
+(* an operation node of the paper's trees is a node *)
+Lemma impureC_tnode (a : SA) (u : LT a) (k : CONT (BT a) PR) :
+impureC ST D a u k = tnode SA FL FB D a u k.
 Proof.
-change (fonc (alpha SA GL GB D)
-  (tnode SA (fun a => const_adm (LT a)) (fun a => const_adm (BT a)) D a u
-     (ccomp (sgextC SA BT PR a k) (sgC SA BT a))) =
-  tnode SA GL GB D a u (ccomp toTC k)).
-rewrite alpha_node. f_equal.
+change (tnode SA FL FB D a u (ccomp (sgextC SA BT PR a k) (sgC SA BT a)) =
+  tnode SA FL FB D a u k).
+f_equal.
 apply CONT_equal. extensionality b. cbn.
 rewrite (sgext_at SA (fun a => BT a) PR a (fonc k) b). reflexivity.
 Qed.
 
-Lemma toT_pure (x : D) : toT (pure ST D x) = tret SA GL GB D x.
+Local Transparent ret_tree.
+
+Lemma pure_tret (x : D) : pure ST D x = tret SA FL FB D x.
 Proof.
-exact (alpha_ret SA GL GB D x).
+reflexivity.
 Qed.
 
-Lemma toT_fbot : toT (fbot ST D) = tbot SA GL GB D.
+Lemma fbot_tbot : fbot ST D = tbot SA FL FB D.
 Proof.
-exact (alpha_bot SA GL GB D).
-Qed.
-
-Lemma ofT_node (a : SA) (u : LT a) (k : CONT (BT a) T) :
-ofT (tnode SA GL GB D a u k) = impureC ST D a u (ccomp ofTC k).
-Proof.
-rewrite <- (gas_of_tree SA GL GB D (impureC ST D a u (ccomp ofTC k))).
-f_equal. rewrite toT_impureC. f_equal.
-apply CONT_equal. extensionality b. cbn. symmetry. apply gof_as_tree.
+reflexivity.
 Qed.
 
 (* induction on programs, inside the subtrees and inside the call/cc bodies *)
@@ -356,7 +361,7 @@ admissible (X := PR) Q ->
 Q (fbot ST D) ->
 (forall x, Q (pure ST D x)) ->
 (forall (h : CONT KD T) (k : CONT D PR),
-  (forall c, Q (ofT (fonc h c))) -> (forall d, Q (fonc k d)) ->
+  (forall c, Q (fonc h c)) -> (forall d, Q (fonc k d)) ->
   Q (callccK h k)) ->
 (forall (o : LT (inl Abort)) (k : CONT (BT (inl Abort)) PR),
   Q (impureC ST D (inl Abort) o k)) ->
@@ -365,15 +370,14 @@ Q (fbot ST D) ->
 forall m, Q m.
 Proof.
 intros Hadm Hb Hr Hc Ht He m.
-rewrite <- (gas_of_tree SA GL GB D m).
-apply (deep_ind D ansA A2 GL2 GB2 (fun t => Q (ofT t))).
-- exact (admissible_comp T PR Q ofT Hadm (cont ofTC)).
-- rewrite <- toT_fbot, gas_of_tree. exact Hb.
-- intro x. rewrite <- toT_pure, gas_of_tree. apply Hr.
-- intros u k Hu Hk. rewrite ofT_node. apply Hc; [exact Hu | ].
+apply (deep_ind D ansA A2 GL2 GB2 Q).
+- exact Hadm.
+- rewrite <- fbot_tbot. exact Hb.
+- intro x. rewrite <- pure_tret. apply Hr.
+- intros u k Hu Hk. rewrite <- impureC_tnode. apply Hc; [exact Hu | ].
   intro d. apply Hk.
-- intros o k. rewrite ofT_node. apply Ht.
-- intros a u k Hk. rewrite ofT_node. apply He. intro b. apply Hk.
+- intros o k. rewrite <- impureC_tnode. apply Ht.
+- intros a u k Hk. rewrite <- impureC_tnode. apply He. intro b. apply Hk.
 Qed.
 
 End DeepPR.

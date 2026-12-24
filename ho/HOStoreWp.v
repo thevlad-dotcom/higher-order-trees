@@ -25,13 +25,11 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation LabS := (Lab SA LT D).
 Local Abbreviation PosS := (Pos SA BT).
 Local Abbreviation pos := (sg SA (fun a => BT a)).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
-Local Abbreviation toTC := (gfoldTC SA GL GB D).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB D).
 Local Abbreviation SM := (DSN V TT).
 Local Abbreviation DS := (DSt TT).
 Local Abbreviation NM := (Logic.Continuation.N V).
@@ -81,33 +79,33 @@ sum_hd sname oop stGLp stGBp ouGL ouGB D (DSN V TT) st_opM ou_opM.
 
 (* weakest precondition of a program, from a store *)
 Definition wpS (m : PR) (Q : CONT (DS D) V) (s : TT) : V :=
-dowp V TT SA LT BT st_op D m Q s.
+dowp V TT SA FLT FBT st_op D m Q s.
 
 Lemma wpS_put (p : TT) (m : PR) (Q : CONT (DS D) V) (s : TT) :
 wpS (putK D p m) Q s = wpS m Q p.
 Proof.
 unfold wpS, putK.
-exact (dowp_vis V TT SA LT BT st_op D (inl Put) p (cstC U PR m) Q s).
+exact (dowp_vis V TT SA FLT FBT st_op D (inl Put) p (cstC U PR m) Q s).
 Qed.
 
 Lemma wpS_get (k : CONT TT PR) (Q : CONT (DS D) V) (s : TT) :
 wpS (getK D k) Q s = wpS (fonc k s) Q s.
 Proof.
 unfold wpS, getK.
-exact (dowp_vis V TT SA LT BT st_op D (inl Get) tt k Q s).
+exact (dowp_vis V TT SA FLT FBT st_op D (inl Get) tt k Q s).
 Qed.
 
 Lemma wpS_print (n : nat) (m : PR) (Q : CONT (DS D) V) (s : TT) :
 wpS (printK D n m) Q s = printV (wpS m Q s).
 Proof.
 unfold wpS, printK.
-exact (dowp_vis V TT SA LT BT st_op D (inr OPrint) n (cstC U PR m) Q s).
+exact (dowp_vis V TT SA FLT FBT st_op D (inr OPrint) n (cstC U PR m) Q s).
 Qed.
 
 (* storing q and running the stored program is running q from q *)
 Theorem wp_put_run_stored (q s : TT) (Q : CONT (DS D) V) :
 wpS (putK D q (run_stored D)) Q s =
-wpS (ofT q) Q q.
+wpS q Q q.
 Proof.
 rewrite wpS_put. unfold run_stored. rewrite wpS_get. reflexivity.
 Qed.
@@ -116,11 +114,11 @@ Qed.
 Local Abbreviation DSNBD := (functor (DSN V TT) D).
 Local Abbreviation TC := (PR).
 Local Abbreviation YC := (DSNBD).
-Local Abbreviation GA := (ga SA LT BT (DSN V TT) st_op D D
+Local Abbreviation GA := (ga SA FLT FBT (DSN V TT) st_op D D
   (retM (DSN V TT) D)).
-Local Abbreviation FS := (fold_step SA LT BT D DSNBD GA
-  (ga_cont_k SA LT BT (DSN V TT) st_op D D (retM (DSN V TT) D))
-  (ga_cont_l SA LT BT (DSN V TT) st_op D D (retM (DSN V TT) D))).
+Local Abbreviation FS := (fold_step SA FLT FBT D DSNBD GA
+  (ga_cont_k SA FLT FBT (DSN V TT) st_op D D (retM (DSN V TT) D))
+  (ga_cont_l SA FLT FBT (DSN V TT) st_op D D (retM (DSN V TT) D))).
 
 Local Abbreviation evalQ := (fun (phi : CONT PR DSNBD) (Q : CONT (DS D) V) =>
   fonc (fonc (fonc phi (run_stored D) : CONT TT (NM (DS D))) (loop D)
@@ -130,16 +128,16 @@ Lemma knot_step_wp (Q : CONT (DS D) V) (it : CONT PR DSNBD) :
 evalQ it Q = bot -> evalQ (FS it) Q = bot.
 Proof.
 intro IH.
-change (fonc (fonc (step_fun SA LT BT D DSNBD GA it (run_stored D)
+change (fonc (fonc (step_fun SA FLT FBT D DSNBD GA it (run_stored D)
   : CONT TT (NM (DS D))) (loop D) : CONT (QD V (DS D)) V) Q = bot).
 unfold step_fun, gs. cbn [fst snd].
 unfold run_stored, getK.
-rewrite (rootS D (inl Get) tt ofTC).
+rewrite (rootS D (inl Get) tt (idC TT)).
 change (fonc (fonc (fonc it
-  (Kid SA LT BT D
-     (impureC ST D (inl Get) tt ofTC) (pos (inl Get) (loop D)))
+  (Kid SA FLT FBT D
+     (impureC ST D (inl Get) tt (idC TT)) (pos (inl Get) (loop D)))
   : CONT TT (NM (DS D))) (loop D) : CONT (QD V (DS D)) V) Q = bot).
-rewrite (kidS D (inl Get) tt ofTC (loop D)).
+rewrite (kidS D (inl Get) tt (idC TT) (loop D)).
 rewrite (as_tree_loop D). exact IH.
 Qed.
 
@@ -175,22 +173,18 @@ Qed.
 (* Landin's knot with a print at each round *)
 Lemma ploop_body_cont :
 is_continuous (P1 := TT) (P2 := PR)
-  (fun p : TT => printK D 0 (ofT p)).
+  (fun p : TT => printK D 0 p).
 Proof.
-exact (comp_is_continuous (P1 := TT) (P2 := PR) (P3 := PR)
-  (fun m => impureC ST D (inr OPrint) 0 (cstC U PR m))
-  ofT
-  (comp_is_continuous (P1 := PR) (P2 := CONT_DCPO U PR) (P3 := PR)
+exact (comp_is_continuous (P1 := PR) (P2 := CONT_DCPO U PR) (P3 := PR)
      (impureC ST D (inr OPrint) 0) (cstC U PR)
-     (impureC_continuous_k ST D (inr OPrint) 0) (cstC_continuous U PR))
-  (cont ofTC)).
+     (impureC_continuous_k ST D (inr OPrint) 0) (cstC_continuous U PR)).
 Qed.
 
 Definition ploop_body : CONT TT PR :=
-@Build_CONT TT PR (fun p : TT => printK D 0 (ofT p))
+@Build_CONT TT PR (fun p : TT => printK D 0 p)
   ploop_body_cont.
 
-Definition ploop : TT := toT (getK D ploop_body).
+Definition ploop : TT := (getK D ploop_body).
 Definition pknot : PR := putK D ploop (getK D ploop_body).
 
 (* the knot starts the loop from the store ploop *)
@@ -206,7 +200,6 @@ wpS (getK D ploop_body) Q ploop = printV (wpS (getK D ploop_body) Q ploop).
 Proof.
 etransitivity; [apply wpS_get | ]. cbn [ploop_body fonc].
 etransitivity; [apply wpS_print | ]. f_equal.
-unfold ploop. rewrite gas_of_tree. reflexivity.
 Qed.
 
 End StoreWp.

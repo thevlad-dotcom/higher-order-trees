@@ -1,50 +1,50 @@
 From Stdlib Require Import FunctionalExtensionality ProofIrrelevance Eqdep Arith.
-From HO Require Export TreeEq DomEqCanon.
+From HO Require Export NTreeEq.
 
 Unset Implicit Arguments.
 
-(* the interface of the trees built by one equation *)
+(* the trees of a system: cases, order, fold, and the copy *)
 Section Iface.
 
 Variable A : Type.
-Variables GL GB : A -> ADM.
+Variables SL SB : A -> SADM DCPO.
 Variable D : DCPO.
 
-Local Abbreviation G := (tree_padm A GL GB D).
-Local Abbreviation T := (TS A GL GB D).
-Local Abbreviation FT := (pob G T).
-Local Abbreviation L := (fun a => ob (GL a) T).
-Local Abbreviation B := (fun a => ob (GB a) T).
-Local Abbreviation NF := (fun a => ob (prod_adm (GL a) (fun_adm (GB a) par_padm)) T).
-Local Abbreviation SF := (sum_fam (const_adm D) (node_adm A GL GB) T).
-Local Abbreviation fold := (fonc (tfoldC A GL GB D)).
-Local Abbreviation unfold := (fonc (tunfoldC A GL GB D)).
-Local Abbreviation tb := (tbot A GL GB D).
-Local Abbreviation ret := (tret A GL GB D).
-Local Abbreviation node := (tnode A GL GB D).
+Local Abbreviation G := (ntree_padm A SL SB D).
+Local Abbreviation T := (NT A SL SB D).
+Local Abbreviation FT := (NFT A SL SB D).
+Local Abbreviation L := (NL A SL SB).
+Local Abbreviation B := (NB A SL SB).
+Local Abbreviation NF := (NNF A SL SB D).
+Local Abbreviation SF := (NSF A SL SB D).
+Local Abbreviation fold := (fonc (tfoldC A SL SB D)).
+Local Abbreviation unfold := (fonc (tunfoldC A SL SB D)).
+Local Abbreviation tb := (tbot A SL SB D).
+Local Abbreviation ret := (tret A SL SB D).
+Local Abbreviation node := (tnode A SL SB D).
 
 Lemma tree_fold_unfold (t : T) : fold (unfold t) = t.
 Proof.
-exact (sfold_unfold G t).
+exact (sys_fold_unfold DCPO (ntree_padm A SL SB) D t).
 Qed.
 
 Lemma tree_unfold_fold (s : FT) : unfold (fold s) = s.
 Proof.
-exact (sunfold_fold G s).
+exact (sys_unfold_fold DCPO (ntree_padm A SL SB) D s).
 Qed.
 
 (* the order of the trees is that of their unfoldings *)
 Lemma tree_le (t t' : T) : t <= t' <-> unfold t <= unfold t'.
 Proof.
 split; intro H.
-- exact (continuous_implies_monotonic _ (cont (tunfoldC A GL GB D)) _ _ H).
+- exact (continuous_implies_monotonic _ (cont (tunfoldC A SL SB D)) _ _ H).
 - rewrite <- (tree_fold_unfold t), <- (tree_fold_unfold t').
-  exact (continuous_implies_monotonic _ (cont (tfoldC A GL GB D)) _ _ H).
+  exact (continuous_implies_monotonic _ (cont (tfoldC A SL SB D)) _ _ H).
 Qed.
 
 Lemma fold_lbot : fold lbot = tb.
 Proof.
-exact (sfold_bot G).
+exact (tfold_lbot A SL SB D).
 Qed.
 
 (* a tree is undefined, a return or an operation node *)
@@ -124,7 +124,7 @@ Proof.
 intro H. apply antisym; [exact H | apply bot_le].
 Qed.
 
-Local Abbreviation SD := (ob (sum_adm (const_adm D) (node_adm A GL GB)) T).
+Local Abbreviation SD := (NSD A SL SB D).
 
 Lemma ft_le (s s' : SD) : ord (p := FT) (lift s) (lift s') <-> s <= s'.
 Proof.
@@ -223,7 +223,7 @@ Proof.
 exact (comp_is_continuous (P1 := T) (P2 := LIFT_DCPO SD) (P3 := Y)
   (sext SD Y (fcase phi)) unfold
   (sext_continuous SD Y (fcase phi) (fcase_continuous phi))
-  (cont (tunfoldC A GL GB D))).
+  (cont (tunfoldC A SL SB D))).
 Qed.
 
 Definition fstep (phi : PH) : PH :=
@@ -289,7 +289,7 @@ Local Abbreviation TP := (T).
 Lemma tret_continuous : is_continuous (P1 := D) (P2 := TP) ret.
 Proof.
 exact (comp_is_continuous (P1 := D) (P2 := LIFT_DCPO SD) (P3 := TP)
-  fold (fun x => lift (sinl SF x)) (cont (tfoldC A GL GB D))
+  fold (fun x => lift (sinl SF x)) (cont (tfoldC A SL SB D))
   (comp_is_continuous (P1 := D) (P2 := SD) (P3 := LIFT_DCPO SD)
      lift (sinl SF) (lift_continuous SD) (sinl_is_continuous SF))).
 Qed.
@@ -301,7 +301,7 @@ is_continuous (P1 := NF a) (P2 := TP)
   (fun p => fold (lift (sinr SF (sg A NF a p)))).
 Proof.
 exact (comp_is_continuous (P1 := NF a) (P2 := LIFT_DCPO SD) (P3 := TP)
-  fold (fun p => lift (sinr SF (sg A NF a p))) (cont (tfoldC A GL GB D))
+  fold (fun p => lift (sinr SF (sg A NF a p))) (cont (tfoldC A SL SB D))
   (comp_is_continuous (P1 := NF a) (P2 := SD) (P3 := LIFT_DCPO SD)
      lift (fun p => sinr SF (sg A NF a p)) (lift_continuous SD)
      (comp_is_continuous (P1 := NF a) (P2 := SG_DCPO A NF) (P3 := SD)
@@ -372,198 +372,68 @@ apply (ffix_ind (X := CT) PS (fun psi => forall t, fonc psi t <= t)).
     intro b. exact (IH (fonc k b)).
 Qed.
 
-(* every tree is below its copy: by its approximations through the levels *)
-Local Abbreviation qn := (fun n => ep_lim (fun n0 => gDn (pob G) n0)
-  (gpn (pob G) (ar G)) n).
+End Iface.
 
-Lemma emb_pbot (X Y : CPO) (p : EP X Y) : fonc (emb p) (@bot X) <= @bot Y.
+(* every tree is its copy: by the canonicity of the system *)
+Section Canon.
+
+Variable A : Type.
+Variables SL SB : A -> SADM DCPO.
+
+Local Abbreviation TT := (NTS A SL SB).
+
+(* the copies, at every domain of values *)
+Definition copies : FEND DCPO TT := fun D => copy A SL SB D.
+
+Lemma copies_le (D : DCPO) (t : TT D) :
+fonc (copies D) t <= fonc (fend_id DCPO TT D) t.
 Proof.
-apply (trans _ (fonc (emb p) (fonc (prj p) (@bot Y)))).
-- apply (continuous_implies_monotonic _ (cont (emb p))). apply @bot_least.
-- apply emb_prj.
+exact (copy_le A SL SB D t).
 Qed.
 
-Lemma level_le_copy (n : nat) (t : T) :
-fonc (emb (qn n)) (fonc (prj (qn n)) t) <= fonc copy t.
+Lemma act_copies_le (G : SADM DCPO) (u : sob DCPO G TT) :
+fonc (sact DCPO G TT copies) u <= u.
 Proof.
-revert t. induction n as [|n IH]; intro t.
-- apply (trans _ (@bot T)); [ | apply @bot_least].
-  destruct (fonc (prj (qn 0)) t).
-  exact (emb_pbot UP T (qn 0)).
-- rewrite <- (alpha_level (pob G) (ar G) (ar_comp G) (ar_lub G) n).
-  change (fold (fonc (emb (grn (pob G) (ar G) n))
-    (fonc (prj (grn (pob G) (ar G) n)) (unfold t))) <= fonc copy t).
-  destruct (tree_cases t) as [-> | [(x & ->) | (a & u & k & ->)]].
-  + rewrite tunfold_bot. change (fold lbot <= fonc copy tb).
-    rewrite fold_lbot. apply bot_le.
-  + rewrite tunfold_ret, copy_ret. change (ret x <= ret x). apply refl.
-  + rewrite tunfold_node, copy_node.
-    rewrite tree_le, tree_unfold_fold, tunfold_node.
-    apply (proj2 (ft_le _ _)).
-    apply (proj2 (sinr_le SF _ _)).
-    apply (proj2 (sg_le_same A NF a _ _)).
-    split.
-    * apply emb_prj.
-    * intro b. cbn.
-      apply (trans _ (fonc copy (fonc k
-        (fonc (emb (ar (GB a) (gDn (pob G) n) T (qn n)))
-           (fonc (prj (ar (GB a) (gDn (pob G) n) T (qn n))) b))))).
-      -- apply IH.
-      -- apply (continuous_implies_monotonic _ (cont copy)).
-         apply (continuous_implies_monotonic _ (cont k)).
-         apply emb_prj.
+apply (trans _ (fonc (sact DCPO G TT (fend_id DCPO TT)) u)).
+- apply sact_mono. exact copies_le.
+- rewrite sact_id. apply refl.
 Qed.
 
-Lemma le_copy (t : T) : t <= fonc copy t.
+(* delta of the copies is below the copies *)
+Lemma delta_copies (D : DCPO) (t : TT D) :
+fonc (Sdelta DCPO (ntree_padm A SL SB) copies D) t <= fonc (copies D) t.
 Proof.
-apply (proj2 (gq_lub (pob G) (ar G) t)).
-intros y (n & ->). apply level_le_copy.
+change (fonc (tfoldC A SL SB D)
+  (fonc (sact DCPO (ntree_padm A SL SB D) TT copies)
+     (fonc (tunfoldC A SL SB D) t)) <= fonc (copy A SL SB D) t).
+destruct (tree_cases A SL SB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
+- rewrite tunfold_bot.
+  change (fonc (tfoldC A SL SB D) lbot <= fonc (copy A SL SB D) (tbot A SL SB D)).
+  rewrite tfold_lbot. apply bot_le.
+- rewrite tunfold_ret, copy_ret.
+  change (tret A SL SB D x <= tret A SL SB D x). apply refl.
+- rewrite tunfold_node, copy_node.
+  change (tnode A SL SB D a (fonc (sact DCPO (SL a) TT copies) u)
+      (ccomp (copies D) (ccomp k (sact DCPO (SB a) TT copies))) <=
+    tnode A SL SB D a u (ccomp (copy A SL SB D) k)).
+  apply node_le. split; [apply act_copies_le | ].
+  intro b.
+  change (fonc (copy A SL SB D) (fonc k (fonc (sact DCPO (SB a) TT copies) b)) <=
+    fonc (copy A SL SB D) (fonc k b)).
+  apply (continuous_implies_monotonic _ (cont (copy A SL SB D))).
+  apply (continuous_implies_monotonic _ (cont k)).
+  apply act_copies_le.
+Qed.
+
+Lemma le_copy (D : DCPO) (t : NT A SL SB D) : t <= fonc (copy A SL SB D) t.
+Proof.
+exact (sys_delta_least DCPO (ntree_padm A SL SB) copies delta_copies D t).
 Qed.
 
 (* the identity is the least fixed point of the copy step *)
-Theorem copy_id (t : T) : fonc copy t = t.
+Theorem copy_id (D : DCPO) (t : NT A SL SB D) : fonc (copy A SL SB D) t = t.
 Proof.
 apply antisym; [apply copy_le | apply le_copy].
 Qed.
 
-(* fold is the only strict continuous function with its equations *)
-Section Unique.
-
-Variable Y : CPO.
-Variable r : CONT D Y.
-Variable g : forall a, CONT (PROD_DCPO (L a) (CONT_DCPO (B a) Y)) Y.
-Variable h : CONT T Y.
-
-Hypothesis h_bot : fonc h tb = bot.
-Hypothesis h_ret : forall x, fonc h (ret x) = fonc r x.
-Hypothesis h_node : forall a (u : L a) (k : CONT (B a) T),
-  fonc h (node a u k) = fonc (g a) (u, ccomp h k).
-
-Local Abbreviation FY := (tfold Y r g).
-Local Abbreviation CY := (CONT_CPO (TP) (Y)).
-
-Lemma fold_le_h (t : T) : fonc FY t <= fonc h t.
-Proof.
-revert t.
-apply (ffix_ind (X := CY) (fstep Y r g) (fun phi => forall t, fonc phi t <= fonc h t)).
-- apply continuous_implies_monotonic. apply fstep_continuous.
-- apply (admissible_forall (X := CONT_DCPO T Y)
-    (fun t phi => fonc phi t <= fonc h t)).
-  intro t. exact (admissible_le (X := CONT_DCPO T Y) (Y := Y)
-    (fun phi => fonc phi t) (fonc h t) (eval_at_continuous T Y t)).
-- intro t. apply (bot_least (c := Y)).
-- intros phi IH t.
-  change (fstep_fun Y r g phi t <= fonc h t). unfold fstep_fun.
-  destruct (tree_cases t) as [-> | [(x & ->) | (a & u & k & ->)]].
-  + rewrite tunfold_bot. apply (bot_least (c := Y)).
-  + rewrite tunfold_ret, h_ret. apply refl.
-  + rewrite tunfold_node, h_node.
-    apply (continuous_implies_monotonic _ (cont (g a))).
-    split; [apply refl | ]. intro b. exact (IH (fonc k b)).
-Qed.
-
-Lemma h_le_fold (t : T) : fonc h t <= fonc FY t.
-Proof.
-rewrite <- (copy_id t) at 1.
-revert t.
-apply (ffix_ind (X := CT) PS (fun psi => forall t, fonc h (fonc psi t) <= fonc FY t)).
-- apply continuous_implies_monotonic. apply fstep_continuous.
-- apply (admissible_forall (X := CONT_DCPO T TP)
-    (fun t psi => fonc h (fonc psi t) <= fonc FY t)).
-  intro t. exact (admissible_le (X := CONT_DCPO T TP) (Y := Y)
-    (fun psi => fonc h (fonc psi t)) (fonc FY t)
-    (comp_is_continuous (P1 := CONT_DCPO T TP) (P2 := TP) (P3 := Y)
-       (fonc h) (fun psi : CONT T TP => fonc psi t) (cont h)
-       (eval_at_continuous T TP t))).
-- intro t. change (fonc h tb <= fonc FY t). rewrite h_bot.
-  apply (bot_least (c := Y)).
-- intros psi IH t.
-  destruct (tree_cases t) as [-> | [(x & ->) | (a & u & k & ->)]].
-  + rewrite ps_bot, h_bot. apply (bot_least (c := Y)).
-  + rewrite ps_ret, h_ret, tfold_ret. apply refl.
-  + rewrite ps_node, h_node, tfold_node.
-    apply (continuous_implies_monotonic _ (cont (g a))).
-    split; [apply refl | ]. intro b. exact (IH (fonc k b)).
-Qed.
-
-Theorem tfold_unique (t : T) : fonc h t = fonc FY t.
-Proof.
-apply antisym; [apply h_le_fold | apply fold_le_h].
-Qed.
-
-End Unique.
-
-(* fusion: a strict function that commutes with the operations commutes with fold *)
-Theorem tfold_fusion (Y Y' : CPO) (r : CONT D Y)
-(g : forall a, CONT (PROD_DCPO (L a) (CONT_DCPO (B a) Y)) Y)
-(r' : CONT D Y') (g' : forall a, CONT (PROD_DCPO (L a) (CONT_DCPO (B a) Y')) Y')
-(f : CONT Y Y') :
-fonc f bot = bot ->
-(forall x, fonc f (fonc r x) = fonc r' x) ->
-(forall a (u : L a) (c : CONT (B a) Y),
-   fonc f (fonc (g a) (u, c)) = fonc (g' a) (u, ccomp f c)) ->
-forall t, fonc f (fonc (tfold Y r g) t) = fonc (tfold Y' r' g') t.
-Proof.
-intros Hb Hr Hg.
-apply (tfold_unique Y' r' g' (ccomp f (tfold Y r g))).
-- change (fonc f (fonc (tfold Y r g) tb) = bot).
-  now rewrite tfold_bot.
-- intro x. change (fonc f (fonc (tfold Y r g) (ret x)) = fonc r' x).
-  now rewrite tfold_ret.
-- intros a u k. change (fonc f (fonc (tfold Y r g) (node a u k)) =
-    fonc (g' a) (u, ccomp (ccomp f (tfold Y r g)) k)).
-  rewrite tfold_node, Hg. f_equal. f_equal. now apply CONT_equal.
-Qed.
-
-(* bisimilar trees are equal *)
-Definition tree_bisim (R : T -> T -> Prop) : Prop :=
-forall t t', R t t' ->
-  (t = tb /\ t' = tb) \/
-  (exists x, t = ret x /\ t' = ret x) \/
-  (exists a (u : L a) (k k' : CONT (B a) T),
-     t = node a u k /\ t' = node a u k' /\ forall b, R (fonc k b) (fonc k' b)).
-
-Lemma admissible_eq_at (t t' : T) :
-admissible (X := CONT_DCPO T TP) (fun psi => fonc psi t = fonc psi t').
-Proof.
-intros S Hd H.
-destruct (eval_at_continuous T TP t S Hd) as (Hd1 & E1).
-destruct (eval_at_continuous T TP t' S Hd) as (Hd2 & E2).
-change (fonc (lub S Hd) t = fonc (lub S Hd) t').
-rewrite E1, E2.
-apply (is_lub_unique (P := TP) (fmap S (fun psi : CONT T TP => fonc psi t))).
-- apply lub_is_lub.
-- apply (is_lub_ext (fmap S (fun psi : CONT T TP => fonc psi t'))).
-  + intro y. split; intros (psi & Hpsi & Hy); exists psi;
-      (split; [exact Hpsi | rewrite Hy]).
-    * symmetry. exact (H psi Hpsi).
-    * exact (H psi Hpsi).
-  + apply lub_is_lub.
-Qed.
-
-Theorem tree_bisim_eq (R : T -> T -> Prop) :
-tree_bisim R -> forall t t', R t t' -> t = t'.
-Proof.
-intros HR t t' Htt.
-rewrite <- (copy_id t), <- (copy_id t').
-revert t t' Htt.
-apply (ffix_ind (X := CT) PS
-  (fun psi => forall t t', R t t' -> fonc psi t = fonc psi t')).
-- apply continuous_implies_monotonic. apply fstep_continuous.
-- apply (admissible_forall (X := CONT_DCPO T TP)
-    (fun t psi => forall t', R t t' -> fonc psi t = fonc psi t')).
-  intro t.
-  apply (admissible_forall (X := CONT_DCPO T TP)
-    (fun t' psi => R t t' -> fonc psi t = fonc psi t')).
-  intros t' S Hd H HRt.
-  apply (admissible_eq_at t t' S Hd). intros psi Hpsi. exact (H psi Hpsi HRt).
-- intros t t' _. reflexivity.
-- intros psi IH t t' Htt.
-  destruct (HR t t' Htt) as [(-> & ->) | [(x & -> & ->) | (a & u & k & k' & -> & -> & Hk)]].
-  + reflexivity.
-  + reflexivity.
-  + rewrite !ps_node. f_equal. apply CONT_equal. extensionality b.
-    exact (IH (fonc k b) (fonc k' b) (Hk b)).
-Qed.
-
-End Iface.
+End Canon.

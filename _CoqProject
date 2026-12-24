@@ -32,6 +32,7 @@ ho/Free.v
 ho/ITCong.v
 ho/Limit.v
 ho/ITCoprod.v
+ho/ITreeSig.v
 ho/ITree.v
 ho/PartialState.v
 ho/Sets.v
@@ -74,8 +75,6 @@ ho/DomEqUseG.v
 ho/DomEqSum.v
 ho/HOSyracuse.v
 ho/TreeEq.v
-ho/TreeIface.v
-ho/TreeAlpha.v
 ho/CallccK.v
 ho/CondEq.v
 ho/CallccKGen.v
@@ -100,3 +99,13 @@ ho/WpCond.v
 ho/HOSyracuseCong.v
 ho/DomainFunctor.v
 ho/Canonicity.v
+ho/SysAdm.v
+ho/SysEqGen.v
+ho/SysFunctor.v
+ho/SysProduct.v
+ho/SysUnique.v
+ho/SysExamples.v
+ho/NTreeEq.v
+ho/NTreeBase.v
+ho/NTreeIface.v
+ho/NTreeExamples.v

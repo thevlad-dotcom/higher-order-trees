@@ -29,13 +29,11 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation LabS := (Lab SA LT D).
 Local Abbreviation PosS := (Pos SA BT).
 Local Abbreviation pos := (sg SA (fun a => BT a)).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
-Local Abbreviation toTC := (gfoldTC SA GL GB D).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB D).
 
 (* output trees, and the state transformer over them, the store as state *)
 Local Abbreviation MO := (Compat.itree_monad OutSig).
@@ -86,14 +84,14 @@ Definition printK (n : nat) (m : PR) : PR :=
 impureC ST D (inr OPrint) n (cstC U PR m).
 
 Local Abbreviation hd := (sum_hd sname oop stGLp stGBp ouGL ouGB D SMO st_hd ou_hd).
-Local Abbreviation runC := (interp SA LT BT SMO hd D).
+Local Abbreviation runC := (interp SA FLT FBT SMO hd D).
 
 (* on an operation node: the operation, then the rest *)
 Lemma runM_node (a : SA) (u : LT a) (k : CONT (BT a) PR) :
 runM D (impureC ST D a u k) =
 bind SMO (BT a) D (fonc (hd a) u) (ccomp runC k).
 Proof.
-exact (interp_mor_vis SA LT BT SMO hd D a u k).
+exact (interp_mor_vis SA FLT FBT SMO hd D a u k).
 Qed.
 
 (* the equations of run *)
@@ -153,45 +151,45 @@ Qed.
 
 (* the root and the subtrees of an operation node, in this signature *)
 Lemma rootS (a : SA) (u : LT a) (k : CONT (BT a) PR) :
-Root SA LT BT D
+Root SA FLT FBT D
   (impureC ST D a u k) = lift (lop SA LT D a u).
 Proof.
 exact (Root_NodeC _ _ _ _ _ _).
 Qed.
 
 Lemma kidS (a : SA) (u : LT a) (k : CONT (BT a) PR) (b : BT a) :
-Kid SA LT BT D
+Kid SA FLT FBT D
   (impureC ST D a u k) (pos a b) = fonc k b.
 Proof.
 exact (Kid_impureC ST D a u k b).
 Qed.
 
 (* the program that reads the store and runs what it finds *)
-Definition run_stored : PR := getK ofTC.
+Definition run_stored : PR := getK (idC TT).
 
 (* storing q and running the stored program is running q from q *)
 Theorem put_run_stored (q s : TT) :
-run (putK q run_stored) s = run (ofT q) q.
+run (putK q run_stored) s = run q q.
 Proof.
 rewrite run_put. unfold run_stored. rewrite run_get. reflexivity.
 Qed.
 
 (* Landin's knot: store run_stored, then run it *)
-Definition loop : TT := toT run_stored.
+Definition loop : TT := run_stored.
 Definition knot : PR := putK loop run_stored.
 
-Lemma as_tree_loop : fonc ofTC loop = run_stored.
+Lemma as_tree_loop : loop = run_stored.
 Proof.
-exact (gas_of_tree SA GL GB D run_stored).
+ reflexivity.
 Qed.
 
 Local Abbreviation SMD := (functor SMO D).
 Local Abbreviation TC := (PR).
 Local Abbreviation YC := (SMD).
-Local Abbreviation GA := (ga SA LT BT SMO hd D D (retM SMO D)).
-Local Abbreviation FS := (fold_step SA LT BT D SMD GA
-  (ga_cont_k SA LT BT SMO hd D D (retM SMO D))
-  (ga_cont_l SA LT BT SMO hd D D (retM SMO D))).
+Local Abbreviation GA := (ga SA FLT FBT SMO hd D D (retM SMO D)).
+Local Abbreviation FS := (fold_step SA FLT FBT D SMD GA
+  (ga_cont_k SA FLT FBT SMO hd D D (retM SMO D))
+  (ga_cont_l SA FLT FBT SMO hd D D (retM SMO D))).
 
 Local Abbreviation evalL := (fun phi : CONT PR SMD =>
   fonc (fonc phi run_stored : CONT TT (MO (DS D))) loop).
@@ -201,7 +199,7 @@ Lemma knot_step (it : CONT PR SMD) :
 evalL it = fbot OutSig (DS D) -> evalL (FS it) = fbot OutSig (DS D).
 Proof.
 intro IH.
-change (fonc (step_fun SA LT BT D SMD GA it run_stored : CONT TT (MO (DS D))) loop =
+change (fonc (step_fun SA FLT FBT D SMD GA it run_stored : CONT TT (MO (DS D))) loop =
   fbot OutSig (DS D)).
 unfold step_fun, gs. cbn [fst snd].
 unfold run_stored, getK.
@@ -209,14 +207,14 @@ rewrite rootS.
 change (bind MO (DS TT) (DS D) (ret MO (DS TT) (loop, loop))
   (unc MO TT TT D
      (ccomp
-        (kids SA LT BT D SMD it (impureC ST D (inl Get) tt ofTC))
+        (kids SA FLT FBT D SMD it (impureC ST D (inl Get) tt (idC TT)))
         (sgC SA BT (inl Get)))) = fbot OutSig (DS D)).
 rewrite (ret_left MO).
 change (fonc (fonc it
-  (Kid SA LT BT D
-     (impureC ST D (inl Get) tt ofTC) (pos (inl Get) loop))
+  (Kid SA FLT FBT D
+     (impureC ST D (inl Get) tt (idC TT)) (pos (inl Get) loop))
   : CONT TT (MO (DS D))) loop = fbot OutSig (DS D)).
-rewrite (kidS (inl Get) tt ofTC loop).
+rewrite (kidS (inl Get) tt (idC TT) loop).
 rewrite as_tree_loop. exact IH.
 Qed.
 
@@ -244,12 +242,10 @@ Qed.
 Lemma T_not_eq_order : ~ eq_order TT.
 Proof.
 intro H.
-assert (Hle : ord (p := TT) (toT (fbot ST D)) loop).
-{ exact (continuous_implies_monotonic (fonc toTC) (cont toTC) _ _
-    (bot_least (c := PR) run_stored)). }
+assert (Hle : ord (p := TT) (fbot ST D) loop).
+{ exact (bot_least (c := PR) run_stored). }
 assert (E := H _ _ Hle).
-apply (f_equal ofT) in E.
-unfold loop in E. rewrite !gas_of_tree in E.
+unfold loop in E.
 unfold run_stored, getK in E.
 exact (impureC_not_fbot ST D (inl Get) tt _ (eq_sym E)).
 Qed.

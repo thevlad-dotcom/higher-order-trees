@@ -20,9 +20,8 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
-Local Abbreviation toTC := (gfoldTC SA GL GB D).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation R := (pob ansA TP).
 Local Abbreviation KD := (CONT_DCPO D R).
 Local Abbreviation HD := (CONT_DCPO KD TT).
@@ -42,7 +41,6 @@ Variable tauE : tauT.
 
 Local Abbreviation tauAp := (CallccKGen.tauAp D ansA A2 GL2 GB2 tauE).
 Local Abbreviation ev := (CallccKGen.ev D ansA A2 GL2 GB2 tauE).
-Local Abbreviation evT := (CallccKGen.evT D ansA A2 GL2 GB2 tauE).
 Local Abbreviation evC := (CallccKGen.evC D ansA A2 GL2 GB2 tauE).
 Local Abbreviation evM := (CallccKGen.evM D ansA A2 GL2 GB2 tauE).
 Local Abbreviation evM_ext := (CallccKGen.evM_ext D ansA A2 GL2 GB2 tauE).
@@ -50,15 +48,15 @@ Local Abbreviation evM_ev_at := (CallccKGen.evM_ev_at D ansA A2 GL2 GB2 tauE).
 
 (* the constant body k |-> h c >>= abort c *)
 Definition natB (h : CONT KD TT) (c : CONT D R) : CONT KD TT :=
-cstC KD TT (toT (fbind (ofT (fonc h c)) (thrk c))).
+cstC KD TT (fbind ((fonc h c : PR)) (thrk c)).
 
 (* (B) replaced by equation 1 and naturality for contexts that end with a abort *)
 Inductive ccN : forall E : DCPO, TM E -> TM E -> Prop :=
 | ccN_eq1 : forall (h : CONT KD TT) (m : PR),
-    (forall k, fonc h k = toT m) ->
+    (forall k, fonc h k = m) ->
     ccN D (ccT h) m
 | ccN_eq2 : forall (h : CONT KD TT) (m : PR),
-    (forall k, fonc h k = toT (fbind m (thrk k))) ->
+    (forall k, fonc h k = (fbind m (thrk k))) ->
     ccN D (ccT h) m
 | ccN_nat : forall (h : CONT KD TT) (c : CONT D R),
     ccN D (fbind (ccT h) (thrk c)) (ccT (natB h c))
@@ -66,7 +64,7 @@ Inductive ccN : forall E : DCPO, TM E -> TM E -> Prop :=
 | ccN_op : forall (a : A2) (u : LT (inr a)) (f : CONT (BT (inr a)) R),
     ccN D (impureC ST D (inr a) u (ccomp abortKC f)) (abortK (tauAp a u f))
 | ccN_body : forall h h' : CONT KD TT,
-    (forall k, ccN D (ofT (fonc h k)) (ofT (fonc h' k))) ->
+    (forall k, ccN D (fonc h k) (fonc h' k)) ->
     ccN D (ccT h) (ccT h')
 | ccN_refl : forall E m, ccN E m m
 | ccN_sym : forall E m1 m2, ccN E m1 m2 -> ccN E m2 m1
@@ -86,7 +84,7 @@ Local Abbreviation cc := (ccO D ansA A2 GL2 GB2 tauE).
 
 (* equation 1 holds in the complete congruence *)
 Lemma ccO_eq1 (h : CONT KD TT) (m : PR) :
-(forall k, fonc h k = toT m) -> cc D (ccT h) m.
+(forall k, fonc h k = m) -> cc D (ccT h) m.
 Proof.
 intro Hh. apply (proj2 (ccO_iff_ev D ansA A2 GL2 GB2 tauE (ccT h) m)).
 intro kappa. rewrite (ev_ccT D ansA A2 GL2 GB2 tauE), Hh. reflexivity.
@@ -101,7 +99,7 @@ induction H as [h m Hh | h m Hh | h c | | a u f | h h' _ IH | E m | E m1 m2 _ IH
   E S1 S2 Hd1 Hd2 Rel _ IH H1 H2].
 - exact (ccO_eq1 h m Hh).
 - exact (ccO_eq2 D ansA A2 GL2 GB2 tauE h m Hh).
-- apply ccO_trans with (m2 := fbind (ofT (fonc h c)) (thrk c)).
+- apply ccO_trans with (m2 := fbind ((fonc h c : PR)) (thrk c)).
   + exact (ccO_capt D ansA A2 GL2 GB2 tauE h c).
   + apply ccO_sym. apply ccO_eq1. intro k. reflexivity.
 - exact (ccO_abort_bot D ansA A2 GL2 GB2 tauE).
@@ -148,16 +146,16 @@ End WithTau.
 (* without (C): the same rules, for no tau in particular *)
 Inductive ccN5 : forall E : DCPO, TM E -> TM E -> Prop :=
 | ccN5_eq1 : forall (h : CONT KD TT) (m : PR),
-    (forall k, fonc h k = toT m) ->
+    (forall k, fonc h k = m) ->
     ccN5 D (ccT h) m
 | ccN5_eq2 : forall (h : CONT KD TT) (m : PR),
-    (forall k, fonc h k = toT (fbind m (thrk k))) ->
+    (forall k, fonc h k = (fbind m (thrk k))) ->
     ccN5 D (ccT h) m
 | ccN5_nat : forall (h : CONT KD TT) (c : CONT D R),
     ccN5 D (fbind (ccT h) (thrk c)) (ccT (natB h c))
 | ccN5_abort_bot : ccN5 D (abortK (@bot R)) (fbot ST D)
 | ccN5_body : forall h h' : CONT KD TT,
-    (forall k, ccN5 D (ofT (fonc h k)) (ofT (fonc h' k))) ->
+    (forall k, ccN5 D (fonc h k) (fonc h' k)) ->
     ccN5 D (ccT h) (ccT h')
 | ccN5_refl : forall E m, ccN5 E m m
 | ccN5_sym : forall E m1 m2, ccN5 E m1 m2 -> ccN5 E m2 m1

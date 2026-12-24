@@ -9,9 +9,9 @@ Section ITBisim.
 Variable F : SIG.
 Variable D : DCPO.
 
-Local Abbreviation okD := (ok (sA F) (sL F) (sB F) D).
-Local Abbreviation RT := (Root (sA F) (sL F) (sB F) D).
-Local Abbreviation KD := (Kid (sA F) (sL F) (sB F) D).
+Local Abbreviation okD := (ok (sA F) (sLf F) (sBf F) D).
+Local Abbreviation RT := (Root (sA F) (sLf F) (sBf F) D).
+Local Abbreviation KD := (Kid (sA F) (sLf F) (sBf F) D).
 
 (* related trees are both undefined, equal returns, or nodes of the same operation *)
 Definition it_bisim (R : itree F D -> itree F D -> Prop) : Prop :=
@@ -26,7 +26,7 @@ Theorem it_bisim_eq (R : itree F D -> itree F D -> Prop) :
 it_bisim R -> forall t t', R t t' -> t = t'.
 Proof.
 intro HR.
-apply (bisim_eq (sA F) (sL F) (sB F) D R).
+apply (bisim_eq (sA F) (sLf F) (sBf F) D R).
 intros t t' Ht.
 destruct (HR t t' Ht) as [(E1 & E2) | [(x & E1 & E2) | (a & u & k & k' & E1 & E2 & Hk)]];
   subst t t'.

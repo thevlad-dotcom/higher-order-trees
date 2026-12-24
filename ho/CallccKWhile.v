@@ -66,15 +66,13 @@ Local Abbreviation TP := (T12 ccop A2 (ccGL ND ansA) (ccGB ND) GL2 GB2 ND).
 Local Abbreviation TT := (@dcpo_cpo TP).
 Local Abbreviation ST := (GSigT SA GL GB ND).
 Local Abbreviation PR := (Compat.itree ST ND).
-Local Abbreviation toT := (gof_tree SA GL GB ND).
-Local Abbreviation ofT := (gas_tree SA GL GB ND).
-Local Abbreviation toTC := (gfoldTC SA GL GB ND).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB ND).
 Local Abbreviation ccT := (CallccKGen.ccT ND ansA A2 GL2 GB2).
 Local Abbreviation ccong := (CallccKGen.cc_cong ND ansA A2 GL2 GB2 ND).
 Local Abbreviation X := (EXP_CPO St PR).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
+Local Abbreviation FLT := (GFL SA GL ND).
+Local Abbreviation FBT := (GFB SA GB ND).
 Local Abbreviation R := (pob ansA TP).
 Local Abbreviation KD := (CONT_DCPO ND R).
 Local Abbreviation HD := (CONT_DCPO KD TT).
@@ -205,27 +203,25 @@ Qed.
 (* the body of call/cc: b1, then the while loop, then the abort to k *)
 Lemma outer_cont (x0 : St) :
 is_continuous (P1 := KD) (P2 := TT)
-  (fun k => toT (fbind (seq b1 (whileP (seq b2 b1)) x0) (thrk k))).
+  (fun k => (fbind (seq b1 (whileP (seq b2 b1)) x0) (thrk k))).
 Proof.
-exact (comp_is_continuous (P1 := KD) (P2 := PR) (P3 := TT) toT
-  (fun k => fbind (seq b1 (whileP (seq b2 b1)) x0) (thrk k)) (cont toTC)
-  (comp_is_continuous (P1 := KD) (P2 := CONT_DCPO ND PR) (P3 := PR)
+exact (comp_is_continuous (P1 := KD) (P2 := CONT_DCPO ND PR) (P3 := PR)
      (fun g => fbind (seq b1 (whileP (seq b2 b1)) x0) g) (fun k => thrk k)
      (@fbind_is_continuous_snd ST ND ND (seq b1 (whileP (seq b2 b1)) x0))
-     (ccomp_continuous_arg ND R PR abortKC))).
+     (ccomp_continuous_arg ND R PR abortKC)).
 Qed.
 
 Definition outer (x0 : St) : HD :=
 @Build_CONT KD TT
-  (fun k => toT (fbind (seq b1 (whileP (seq b2 b1)) x0) (thrk k)))
+  (fun k => (fbind (seq b1 (whileP (seq b2 b1)) x0) (thrk k)))
   (outer_cont x0).
 
 (* at k, the body is the forever loop with the break *)
 Theorem outer_at (x0 : St) (k : CONT ND R) :
-fonc (outer x0) k = toT (forever (brk k) x0).
+fonc (outer x0) k = (forever (brk k) x0).
 Proof.
-change (toT (fbind (seq b1 (whileP (seq b2 b1)) x0) (thrk k)) =
-  toT (forever (brk k) x0)).
+change ((fbind (seq b1 (whileP (seq b2 b1)) x0) (thrk k)) =
+  (forever (brk k) x0)).
 f_equal. unfold forever.
 replace (seq (brk k)) with (fun phi : X => seq b1 (seq (mid k) phi)).
 2: { extensionality phi. extensionality x. unfold brk, seq.
@@ -280,7 +276,7 @@ midloop (tst c) (pure ST ND) b x0.
 Theorem brkloop_at (c : St -> bool) (b : St -> PR) (x0 : St)
 (k : CONT ND R) :
 fonc (outer (tst c) (pure ST ND) b x0) k =
-toT (forever (fun x => if c x then b x else abortK (fonc k x)) x0).
+(forever (fun x => if c x then b x else abortK (fonc k x)) x0).
 Proof.
 rewrite outer_at. f_equal. f_equal.
 extensionality x. unfold brk, seq. rewrite fbind_pure.
@@ -333,6 +329,8 @@ Local Abbreviation ST := (GSigT SA GL GB ND).
 Local Abbreviation PR := (Compat.itree ST ND).
 Local Abbreviation LTS := (GSL SA GL TP).
 Local Abbreviation BTS := (GSB SA GB TP).
+Local Abbreviation FLTS := (GFL SA GL ND).
+Local Abbreviation FBTS := (GFB SA GB ND).
 Local Abbreviation NR := (CallccKGen.NR ND ansT A2 GL2 GB2).
 Local Abbreviation X := (EXP_CPO St PR).
 Local Abbreviation BD := (discrete_DCPO bool).
@@ -358,7 +356,7 @@ Lemma cwp_conseq (m : PR) (Q1 Q2 : CONT ND LT) :
 Proof.
 intro H.
 exact (continuous_implies_monotonic _
-  (cont (fonc evC (gof_tree _ _ _ ND m))) Q2 Q1 H).
+  (cont (fonc evC m)) Q2 Q1 H).
 Qed.
 
 (* the triple {P} f {Q}: from x with P x, f x returns only states with Q *)
@@ -398,19 +396,19 @@ Definition ctest (P : St -> Prop) (t : St -> TB) (Pt Pf : St -> Prop) : Prop :=
 forall y, P y -> twp (t y) (bpost (Pt y) (Pf y)).
 
 (* the interpretation, as weakest preconditions with one state *)
-Local Abbreviation op1 := (OneState.op1 LT SA LTS BTS evM).
+Local Abbreviation op1 := (OneState.op1 LT SA FLTS FBTS evM).
 
 Lemma cwp_one (m : PR) (Q : CONT ND LT) :
-cwp m Q = dowp LT Monad.Iter.U SA LTS BTS op1 ND m (post1 LT ND Q) tt.
+cwp m Q = dowp LT Monad.Iter.U SA FLTS FBTS op1 ND m (post1 LT ND Q) tt.
 Proof.
-rewrite (dowp_one LT SA LTS BTS evM ND m Q).
+rewrite (dowp_one LT SA FLTS FBTS evM ND m Q).
 symmetry. exact (CallccKGen.evM_ev_at ND ansT A2 GL2 GB2 tauE m Q).
 Qed.
 
 Lemma twp_one (m : TB) (Q : CONT BD LT) :
-twp m Q = dowp LT Monad.Iter.U SA LTS BTS op1 BD m (post1 LT BD Q) tt.
+twp m Q = dowp LT Monad.Iter.U SA FLTS FBTS op1 BD m (post1 LT BD Q) tt.
 Proof.
-rewrite (dowp_one LT SA LTS BTS evM BD m Q). reflexivity.
+rewrite (dowp_one LT SA FLTS FBTS evM BD m Q). reflexivity.
 Qed.
 
 (* the while rule *)
@@ -528,6 +526,8 @@ Local Abbreviation ST := (GSigT SA GL GB ND).
 Local Abbreviation PR := (Compat.itree ST ND).
 Local Abbreviation LTS := (GSL SA GL TP).
 Local Abbreviation BTS := (GSB SA GB TP).
+Local Abbreviation FLTS := (GFL SA GL ND).
+Local Abbreviation FBTS := (GFB SA GB ND).
 Local Abbreviation NR := (CallccKGen.NR ND ansU A2 GL2 GB2).
 Local Abbreviation X := (EXP_CPO St PR).
 Local Abbreviation BD := (discrete_DCPO bool).
@@ -553,7 +553,7 @@ Lemma cwp_tot_conseq (m : PR) (Q1 Q2 : CONT ND TV) :
 Proof.
 intro H.
 exact (continuous_implies_monotonic _
-  (cont (fonc evC (gof_tree _ _ _ ND m))) Q1 Q2 H).
+  (cont (fonc evC m)) Q1 Q2 H).
 Qed.
 
 (* the triple [P] f [Q]: from x with P x, f x terminates, in a state with Q *)
@@ -595,19 +595,19 @@ Prop :=
 forall y, P y -> twp_tot (t y) (bpost_tot (Pt y) (Pf y)).
 
 (* the interpretation, as weakest preconditions with one state *)
-Local Abbreviation op1t := (OneState.op1 TV SA LTS BTS evM).
+Local Abbreviation op1t := (OneState.op1 TV SA FLTS FBTS evM).
 
 Lemma cwp_tot_one (m : PR) (Q : CONT ND TV) :
-cwp_tot m Q = dowp TV Monad.Iter.U SA LTS BTS op1t ND m (post1 TV ND Q) tt.
+cwp_tot m Q = dowp TV Monad.Iter.U SA FLTS FBTS op1t ND m (post1 TV ND Q) tt.
 Proof.
-rewrite (dowp_one TV SA LTS BTS evM ND m Q).
+rewrite (dowp_one TV SA FLTS FBTS evM ND m Q).
 symmetry. exact (CallccKGen.evM_ev_at ND ansU A2 GL2 GB2 tauE m Q).
 Qed.
 
 Lemma twp_tot_one (m : TB) (Q : CONT BD TV) :
-twp_tot m Q = dowp TV Monad.Iter.U SA LTS BTS op1t BD m (post1 TV BD Q) tt.
+twp_tot m Q = dowp TV Monad.Iter.U SA FLTS FBTS op1t BD m (post1 TV BD Q) tt.
 Proof.
-rewrite (dowp_one TV SA LTS BTS evM BD m Q). reflexivity.
+rewrite (dowp_one TV SA FLTS FBTS evM BD m Q). reflexivity.
 Qed.
 
 (* a variant on states, as a function of the value and the one state *)
@@ -635,13 +635,13 @@ refine (thoare_whileV ST St Monad.Iter.U op1t t b (post1 TV ND (post_tot Inv))
   (fun y => post1 TV BD (bpost_tot (It y) (If y)))
   (post1 TV ND (post_tot If)) (mu1 mu) _ _ _ x tt Hx).
 - intros y n [] (Hy & Hn). change (mu y = n) in Hn.
-  refine (dowp_monotone TV Monad.Iter.U SA LTS BTS op1t BD (t y)
+  refine (dowp_monotone TV Monad.Iter.U SA FLTS FBTS op1t BD (t y)
     (post1 TV BD (bpost_tot (It y) (If y))) _ tt _ _).
   + intros (v & []) Hv. split; [exact Hv | ].
     change ((mu y <= n)%nat). rewrite Hn. apply le_n.
   + rewrite <- twp_tot_one. exact (Ht y Hy).
 - intros y n [] (Hy & Hn). change (mu y = n) in Hn.
-  refine (dowp_monotone TV Monad.Iter.U SA LTS BTS op1t ND (b y)
+  refine (dowp_monotone TV Monad.Iter.U SA FLTS FBTS op1t ND (b y)
     (post1 TV ND (post_tot (fun z => Inv z /\ mu z < n))) _ tt _ _).
   + intros (z & []) Hz. exact Hz.
   + rewrite <- cwp_tot_one. exact (Hb n y (conj Hy Hn)).

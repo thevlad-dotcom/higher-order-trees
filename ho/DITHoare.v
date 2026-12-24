@@ -11,11 +11,12 @@ Section DITHoare.
 
 Variable St : DCPO.
 Variable A : Type.
-Variable L : A -> DCPO.
-Variable B : A -> DCPO.
+Variables SL SB : A -> SADM DCPO.
+Local Abbreviation L := (NL A SL SB).
+Local Abbreviation B := (NB A SL SB).
 
 Local Coercion cont_fun : CONT >-> Funclass.
-Local Abbreviation T := (ITM A L B).
+Local Abbreviation T := (ITM A SL SB).
 Local Abbreviation DS := (DSt St).
 Local Abbreviation U := Monad.Iter.U.
 Local Abbreviation B2 := Monad.Iter.B2.
@@ -72,7 +73,7 @@ Section Partial.
 
 Variable op : forall a, CONT (L a) (DSN LT St (B a)).
 
-Local Abbreviation wp := (dowp LT St A L B op).
+Local Abbreviation wp := (dowp LT St A SL SB op).
 
 (* {P} m {Q}: if m terminates from s with P s, it ends in Q *)
 Definition phoare (D : DCPO) (P : St -> Prop) (m : T D)
@@ -85,19 +86,19 @@ Theorem phoare_conseq (D : DCPO) (P P' : St -> Prop) (m : T D)
 (forall p, fonc Q p -> fonc Q' p) -> phoare D P' m Q'.
 Proof.
 intros HP H HQ s Hs.
-exact (dowp_monotone LT St A L B op D m Q' Q s HQ (H s (HP s Hs))).
+exact (dowp_monotone LT St A SL SB op D m Q' Q s HQ (H s (HP s Hs))).
 Qed.
 
 Theorem phoare_ret (D : DCPO) (x : D) (Q : CONT (DS D) LT) :
 phoare D (fun s => fonc Q (x, s)) (ret T D x) Q.
 Proof.
-intros s Hs. change (wp D (ret_tree A L B D x) Q s).
+intros s Hs. change (wp D (ret_tree A SL SB D x) Q s).
 rewrite dowp_ret. exact Hs.
 Qed.
 
 Theorem phoare_op (a : A) (u : L a) (Q : CONT (DS (B a)) LT) :
 phoare (B a) (fun s => dstate_wp LT St (B a) (fonc (op a) u) Q s)
-  (trigger A L B a u) Q.
+  (trigger A SL SB a u) Q.
 Proof.
 intros s Hs. rewrite dowp_trigger. exact Hs.
 Qed.
@@ -109,8 +110,8 @@ phoare D P m R ->
 phoare E P (bind T D E m k) Q.
 Proof.
 intros Hm Hk s Hs.
-change (wp E (bindC A L B D E k m) Q s). rewrite dowp_bind.
-refine (dowp_monotone LT St A L B op D m _ R s _ (Hm s Hs)).
+change (wp E (bindC A SL SB D E k m) Q s). rewrite dowp_bind.
+refine (dowp_monotone LT St A SL SB op D m _ R s _ (Hm s Hs)).
 intros (x & s') H. exact (Hk x s' H).
 Qed.
 
@@ -144,14 +145,14 @@ apply (ffix_ind (X := T U) (@iterF T U (@while_step T c b))
     (fun (_ : fonc J (tt, s)) w => wp U w (fpost LT R) s)).
   intros _.
   exact (lt_admissible (T U) (fun w => wp U w (fpost LT R) s)
-    (dowp_continuous LT St A L B op U (fpost LT R) s)).
+    (dowp_continuous LT St A SL SB op U (fpost LT R) s)).
 - intros s _. change (wp U bot (fpost LT R) s).
   rewrite dowp_bot. exact Logic.I.
 - intros w IH. unfold iterF. rewrite while_step_bind.
   apply (phoare_if U _ c _ _ R _ Hc).
   + unfold mseq. apply (phoare_bind U U _ b _ J _ Hb).
     intros []. exact IH.
-  + intros s Hs. change (wp U (ret_tree A L B U tt) (fpost LT R) s).
+  + intros s Hs. change (wp U (ret_tree A SL SB U tt) (fpost LT R) s).
     rewrite dowp_ret. exact Hs.
 Qed.
 
@@ -173,7 +174,7 @@ Section Total.
 
 Variable op : forall a, CONT (L a) (DSN TT St (B a)).
 
-Local Abbreviation wp := (dowp TT St A L B op).
+Local Abbreviation wp := (dowp TT St A SL SB op).
 
 (* [P] m [Q]: from s with P s, m terminates, and ends in Q *)
 Definition thoare (D : DCPO) (P : St -> Prop) (m : T D)
@@ -186,19 +187,19 @@ Theorem thoare_conseq (D : DCPO) (P P' : St -> Prop) (m : T D)
 (forall p, fonc Q p -> fonc Q' p) -> thoare D P' m Q'.
 Proof.
 intros HP H HQ s Hs.
-exact (dowp_monotone TT St A L B op D m Q Q' s HQ (H s (HP s Hs))).
+exact (dowp_monotone TT St A SL SB op D m Q Q' s HQ (H s (HP s Hs))).
 Qed.
 
 Theorem thoare_ret (D : DCPO) (x : D) (Q : CONT (DS D) TT) :
 thoare D (fun s => fonc Q (x, s)) (ret T D x) Q.
 Proof.
-intros s Hs. change (wp D (ret_tree A L B D x) Q s).
+intros s Hs. change (wp D (ret_tree A SL SB D x) Q s).
 rewrite dowp_ret. exact Hs.
 Qed.
 
 Theorem thoare_op (a : A) (u : L a) (Q : CONT (DS (B a)) TT) :
 thoare (B a) (fun s => dstate_wp TT St (B a) (fonc (op a) u) Q s)
-  (trigger A L B a u) Q.
+  (trigger A SL SB a u) Q.
 Proof.
 intros s Hs. rewrite dowp_trigger. exact Hs.
 Qed.
@@ -210,8 +211,8 @@ thoare D P m R ->
 thoare E P (bind T D E m k) Q.
 Proof.
 intros Hm Hk s Hs.
-change (wp E (bindC A L B D E k m) Q s). rewrite dowp_bind.
-refine (dowp_monotone TT St A L B op D m R _ s _ (Hm s Hs)).
+change (wp E (bindC A SL SB D E k m) Q s). rewrite dowp_bind.
+refine (dowp_monotone TT St A SL SB op D m R _ s _ (Hm s Hs)).
 intros (x & s') H. exact (Hk x s' H).
 Qed.
 
@@ -249,7 +250,7 @@ assert (H : forall (n : nat) s, fonc mu s = n -> fonc J (tt, s) ->
       s1 (conj H1 eq_refl)).
     intros [] s2 (H2 & H2n). cbn in H2n.
     exact (IH (fonc mu s2) ltac:(lia) s2 eq_refl H2).
-  - intros s1 (H1 & _). change (wp U (ret_tree A L B U tt) (fpost TT R) s1).
+  - intros s1 (H1 & _). change (wp U (ret_tree A SL SB U tt) (fpost TT R) s1).
     rewrite dowp_ret. exact H1. }
 intros s Hs. exact (H _ s eq_refl Hs).
 Qed.

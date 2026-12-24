@@ -92,32 +92,34 @@ ccomp Q (fstC X).
 Section Interp.
 
 Variable A : Type.
-Variables L B : A -> DCPO.
-Variable theta : MONAD_MORPHISM (ITM A L B) CM.
+Variables SL SB : A -> SADM DCPO.
+Local Abbreviation L := (NL A SL SB).
+Local Abbreviation B := (NB A SL SB).
+Variable theta : MONAD_MORPHISM (ITM A SL SB) CM.
 
 (* its effects, with one state *)
 Definition op1 (a : A) : CONT (L a) (SM1 (B a)) :=
 @Build_CONT (L a) (SM1 (B a))
-  (fun u => to1 (B a) (theta (B a) (trigger A L B a u)))
+  (fun u => to1 (B a) (theta (B a) (trigger A SL SB a u)))
   (comp_is_continuous (P1 := L a) (P2 := CM (B a)) (P3 := SM1 (B a))
-    (to1 (B a)) (fun u => theta (B a) (trigger A L B a u))
+    (to1 (B a)) (fun u => theta (B a) (trigger A SL SB a u))
     (to1_continuous (B a))
-    (comp_is_continuous (P1 := L a) (P2 := IT A L B (B a)) (P3 := CM (B a))
-      (theta (B a)) (trigger A L B a)
-      (mmor_continuous theta (B a)) (@trigger_continuous A L B a))).
+    (comp_is_continuous (P1 := L a) (P2 := IT A SL SB (B a)) (P3 := CM (B a))
+      (theta (B a)) (trigger A SL SB a)
+      (mmor_continuous theta (B a)) (@trigger_continuous A SL SB a))).
 
 (* the interpretation with one state is theta followed by to1 *)
-Theorem dobs_one (X : DCPO) (m : IT A L B X) :
-dobs RV unitSt A L B op1 X m = to1 X (theta X m).
+Theorem dobs_one (X : DCPO) (m : IT A SL SB X) :
+dobs RV unitSt A SL SB op1 X m = to1 X (theta X m).
 Proof.
 symmetry.
-apply (ITM_free A L B (DSN RV unitSt) op1 (mmor_comp to1m theta)).
+apply (ITM_free A SL SB (DSN RV unitSt) op1 (mmor_comp to1m theta)).
 intros a u. reflexivity.
 Qed.
 
 (* theta gives the weakest precondition with one state *)
-Theorem dowp_one (X : DCPO) (m : IT A L B X) (Q : CONT X RV) :
-dowp RV unitSt A L B op1 X m (post1 X Q) tt =
+Theorem dowp_one (X : DCPO) (m : IT A SL SB X) (Q : CONT X RV) :
+dowp RV unitSt A SL SB op1 X m (post1 X Q) tt =
 fonc (theta X m : CONT (QD RV X) RV) Q.
 Proof.
 unfold dowp, dstate_wp, wp. rewrite dobs_one.

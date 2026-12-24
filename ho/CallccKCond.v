@@ -20,8 +20,8 @@ Local Abbreviation ST := (GSigT SA GL GB D).
 Local Abbreviation PR := (Compat.itree ST D).
 Local Abbreviation LT := (GSL SA GL TP).
 Local Abbreviation BT := (GSB SA GB TP).
-Local Abbreviation toT := (gof_tree SA GL GB D).
-Local Abbreviation ofT := (gas_tree SA GL GB D).
+Local Abbreviation FLT := (GFL SA GL D).
+Local Abbreviation FBT := (GFB SA GB D).
 Local Abbreviation R := (pob ansA TP).
 Local Abbreviation KD := (CONT_DCPO D R).
 Local Abbreviation TM := (G_monad SA GL GB D).
@@ -42,11 +42,11 @@ Local Abbreviation evM_ev_at := (CallccKGen.evM_ev_at D ansA A2 GL2 GB2 tauE).
 (* the equations of call/cc, (1) to (5) *)
 Inductive cceqs : forall E : DCPO, TM E -> TM E -> Prop :=
 | cceq1 : forall (h : CONT KD TP) (m : PR),
-    (forall k, fonc h k = toT m) -> cceqs D (ccT h) m
+    (forall k, fonc h k = m) -> cceqs D (ccT h) m
 | cceq2 : forall (h : CONT KD TP) (m : PR),
-    (forall k, fonc h k = toT (fbind m (thrk k))) -> cceqs D (ccT h) m
+    (forall k, fonc h k = (fbind m (thrk k))) -> cceqs D (ccT h) m
 | cceq3 : forall (h : CONT KD TP) (c : CONT D R),
-    cceqs D (fbind (ccT h) (thrk c)) (fbind (ofT (fonc h c)) (thrk c))
+    cceqs D (fbind (ccT h) (thrk c)) (fbind (fonc h c : PR) (thrk c))
 | cceq4 : cceqs D (abortK (@bot R)) (fbot ST D)
 | cceq5 : forall (a : A2) (u : LT (inr a)) (f : CONT (BT (inr a)) R),
     cceqs D (impureC ST D (inr a) u (ccomp abortKC f)) (abortK (tauAp a u f)).
@@ -54,7 +54,7 @@ Inductive cceqs : forall E : DCPO, TM E -> TM E -> Prop :=
 (* the conditional equation: congruent bodies give congruent call/cc *)
 Definition ccbody (h h' : CONT KD TT) : CEQ TM :=
 @Build_CEQ TM KD (fun _ => D)
-  (fun k => ofT (fonc h k) : TM D) (fun k => ofT (fonc h' k) : TM D)
+  (fun k => (fonc h k) : TM D) (fun k => (fonc h' k) : TM D)
   D (ccT h : TM D) (ccT h' : TM D).
 
 (* the conditional equations of call/cc *)
@@ -71,8 +71,7 @@ cceqs E m1 m2 -> evM E m1 = evM E m2.
 Proof.
 intro H. destruct H as [h m Hh | h m Hh | h c | | a u f].
 - apply evM_ext. intro kappa.
-  rewrite (ev_ccT D ansA A2 GL2 GB2 tauE), Hh,
-    <- (ev_ofT D ansA A2 GL2 GB2 tauE), gas_of_tree.
+  rewrite (ev_ccT D ansA A2 GL2 GB2 tauE), Hh.
   reflexivity.
 - apply (ccO_sound D ansA A2 GL2 GB2 tauE). now apply ccO_eq2.
 - apply (ccO_sound D ansA A2 GL2 GB2 tauE). apply ccO_capt.
@@ -82,11 +81,11 @@ Qed.
 
 (* bodies with the same denotation give call/cc with the same denotation *)
 Lemma ccbody_sound (h h' : CONT KD TT) :
-(forall k, evM D (ofT (fonc h k)) = evM D (ofT (fonc h' k))) ->
+(forall k, evM D (fonc h k) = evM D (fonc h' k)) ->
 evM D (ccT h) = evM D (ccT h').
 Proof.
 intro H. apply evM_ext. intro kappa.
-rewrite !(ev_ccT D ansA A2 GL2 GB2 tauE), <- !(ev_ofT D ansA A2 GL2 GB2 tauE),
+rewrite !(ev_ccT D ansA A2 GL2 GB2 tauE),
   <- !evM_ev_at.
 now rewrite H.
 Qed.

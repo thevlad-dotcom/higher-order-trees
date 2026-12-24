@@ -5,7 +5,7 @@ From HO Require Export HOSyracuse.
 Unset Implicit Arguments.
 
 Local Abbreviation U := HO.TreeLib.U.
-Local Transparent IT ret_tree.
+Local Transparent IT ret_tree tnode tret.
 
 (* the copy step on the trees over a signature *)
 Section CopyStep.
@@ -14,8 +14,8 @@ Variable F : SIG.
 Variable D : DCPO.
 
 Local Abbreviation A := (sA F).
-Local Abbreviation cL := (fun a : A => const_adm (sL F a)).
-Local Abbreviation cB := (fun a : A => const_adm (sB F a)).
+Local Abbreviation cL := (sLf F).
+Local Abbreviation cB := (sBf F).
 Local Abbreviation PR := (itree F D).
 Local Abbreviation CT := (CONT_CPO PR PR).
 
@@ -69,8 +69,8 @@ Local Abbreviation ST := (GSigT SA GL GB U).
 Local Abbreviation PR := (Compat.itree ST U).
 Local Abbreviation LS := (GSL SA GL TP).
 Local Abbreviation BS := (GSB SA GB TP).
-Local Abbreviation ofT := (gas_tree SA GL GB U).
-Local Abbreviation ofTC := (gunfoldTC SA GL GB U).
+Local Abbreviation FLS := (GFL SA GL U).
+Local Abbreviation FBS := (GFB SA GB U).
 Local Abbreviation TM := (itree_monad ST).
 Local Abbreviation CT := (CONT_CPO PR PR).
 Local Abbreviation NP := (EXP_CPO nat PR).
@@ -191,7 +191,7 @@ unfold kprint. rewrite cstep_node. f_equal. now apply CONT_equal.
 Qed.
 
 (* the knot, the stored tree being run through psi *)
-Definition gsrun : CONT St PR := ccomp ofTC fstC.
+Definition gsrun : CONT St PR := fstC.
 
 Definition eknot (psi : CT) (n : nat) : PR :=
 kput (sloop, n) (kget (ccomp psi gsrun)).
@@ -222,8 +222,8 @@ induction k as [|k IH]; intro n.
   set (psi := iterate (X := CT) (k * 4) bot cs) in *.
   eapply cong_trans; [apply cg_put_get | ].
   change (fonc (ccomp (cs (cs (cs (cs psi)))) gsrun) (sloop, n))
-    with (fonc (cs (cs (cs (cs psi)))) (ofT sloop)).
-  unfold sloop at 2. rewrite (gas_of_tree SA GL GB U sbody).
+    with (fonc (cs (cs (cs (cs psi)))) sloop).
+  unfold sloop at 2.
   unfold sbody. rewrite cs_get.
   eapply cong_trans; [apply cg_put_get | ].
   change (fonc (ccomp (cs (cs (cs psi))) sbodyK) (sloop, n))
@@ -306,14 +306,14 @@ Qed.
 
 (* the equations hold for the interpretation of the logic *)
 Local Abbreviation SMS := (DSN LT St).
-Local Abbreviation dob := (dobs LT St SA LS BS sy_op).
+Local Abbreviation dob := (dobs LT St SA FLS FBS sy_op).
 
 Lemma dob_seq (D : DCPO) (a : SA) (u : LS a) (m : itree ST D) :
 dob D (fbind (trig ST a u) (cstC (BS a) (itree ST D) m)) =
 bind SMS (BS a) D (fonc (sy_op a) u) (cstC (BS a) (SMS D) (dob D m)).
 Proof.
 unfold fbind, trig.
-rewrite (dobs_bind LT St SA LS BS sy_op), (dobs_trigger LT St SA LS BS sy_op).
+rewrite (dobs_bind LT St SA FLS FBS sy_op), (dobs_trigger LT St SA FLS FBS sy_op).
 f_equal. now apply CONT_equal.
 Qed.
 
@@ -324,17 +324,17 @@ Qed.
 
 Lemma dob_tget : dob St tget = fonc (sdop LT SN TP Get) tt.
 Proof.
-exact (dobs_trigger LT St SA LS BS sy_op (inl Get) tt).
+exact (dobs_trigger LT St SA FLS FBS sy_op (inl Get) tt).
 Qed.
 
 Lemma dob_tput (s : St) : dob U (tput s) = fonc (sdop LT SN TP Put) s.
 Proof.
-exact (dobs_trigger LT St SA LS BS sy_op (inl Put) s).
+exact (dobs_trigger LT St SA FLS FBS sy_op (inl Put) s).
 Qed.
 
 Lemma dob_tprint (n : nat) : dob U (tprint n) = ret SMS U tt.
 Proof.
-exact (dobs_trigger LT St SA LS BS sy_op (inr OPrint) n).
+exact (dobs_trigger LT St SA FLS FBS sy_op (inr OPrint) n).
 Qed.
 
 Lemma dob_put_seq (D : DCPO) (s : St) (m : itree ST D) :
@@ -359,10 +359,10 @@ sy_eqn D m1 m2 -> dob D m1 = dob D m2.
 Proof.
 intros [s | s s' | E s | s n].
 - rewrite !dob_put_seq, dob_tget.
-  unfold pure. rewrite (dobs_ret LT St SA LS BS sy_op).
+  unfold pure. rewrite (dobs_ret LT St SA FLS FBS sy_op).
   exact (sn_law_put_get LT SN TP s).
 - rewrite dob_put_seq, !dob_tput. exact (sn_law_put_put LT SN TP s s').
-- rewrite dob_put_seq. unfold fbot. rewrite (dobs_bot LT St SA LS BS sy_op).
+- rewrite dob_put_seq. unfold fbot. rewrite (dobs_bot LT St SA FLS FBS sy_op).
   exact (sn_law_put_bot LT SN TP E s).
 - rewrite dob_put_seq, dob_print_seq, dob_tprint, dob_tput.
   replace (of_set (SMS U) (fun _ : unit => ret SMS U tt)) with (retM SMS U).
@@ -374,7 +374,7 @@ Qed.
 Theorem rloop_one (n : nat) (s : St) : swlp (rloop n) Q1 s.
 Proof.
 unfold swlp.
-rewrite <- (dowp_cong LT St SA LS BS sy_op sy_eqn sy_eqn_sound U
+rewrite <- (dowp_cong LT St SA FLS FBS sy_op sy_eqn sy_eqn_sound U
   (sknot n) (rloop n) Q1 s (sknot_rloop n)).
 exact (syracuse_knot n s).
 Qed.

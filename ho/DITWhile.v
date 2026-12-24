@@ -89,6 +89,8 @@ End Test.
 Local Abbreviation A := (sA F).
 Local Abbreviation L := (sL F).
 Local Abbreviation B := (sB F).
+Local Abbreviation FL := (sLf F).
+Local Abbreviation FB := (sBf F).
 Local Abbreviation LT := liberal_truth_CPO.
 Local Abbreviation TT := truth_CPO.
 
@@ -99,8 +101,8 @@ Variable St : DCPO.
 Variable op : forall a, CONT (L a) (DSN LT St (B a)).
 
 Local Abbreviation DS := (DSt St).
-Local Abbreviation wp := (dowp LT St A L B op).
-Local Abbreviation ph := (phoare St A L B op).
+Local Abbreviation wp := (dowp LT St A FL FB op).
+Local Abbreviation ph := (phoare St A FL FB op).
 
 (* the while rule, with the invariant J *)
 Theorem phoare_whileV (t : D -> TB) (b : D -> PR) (J : CONT (DS ND) LT)
@@ -128,23 +130,23 @@ assert (H : forall x s, fonc J (x, s) ->
     exact (lt_admissible X (fun phi : X => wp ND (phi x) Q s)
       (comp_is_continuous (P1 := X) (P2 := PR) (P3 := LT)
         (fun m => wp ND m Q s) (fun phi : X => phi x)
-        (dowp_continuous LT St A L B op ND Q s)
+        (dowp_continuous LT St A FL FB op ND Q s)
         (apply_exp_cont (A := D) (B := PR) x))).
   - intros x s _. change (wp ND bot Q s).
     rewrite dowp_bot. exact Logic.I.
   - intros phi IH x s Hs.
     change (wp ND (fbind (t x) (vbranch (vseq b phi) (pure F ND) x)) Q s).
-    refine (phoare_bind St A L B op BD ND (fun s' => fonc J (x, s')) (t x)
+    refine (phoare_bind St A FL FB op BD ND (fun s' => fonc J (x, s')) (t x)
       (vbranch (vseq b phi) (pure F ND) x) (R x) Q (Ht x) _ s Hs).
     intros [|].
     + intros s1 Hs1.
       change (wp ND (fbind (b x) (vdC phi)) Q s1).
-      refine (phoare_bind St A L B op ND ND
+      refine (phoare_bind St A FL FB op ND ND
         (fun s' => fonc (R x) (true, s')) (b x) (vdC phi) J Q (Hb x) _
         s1 Hs1).
       intros y s2 Hs2. exact (IH y s2 Hs2).
     + intros s1 Hs1.
-      change (wp ND (ret_tree A L B ND x) Q s1).
+      change (wp ND (ret_tree A FL FB ND x) Q s1).
       rewrite dowp_ret. exact (Hf x s1 Hs1). }
 intros x s Hs. exact (H x s Hs).
 Qed.
@@ -166,8 +168,8 @@ Variable St : DCPO.
 Variable op : forall a, CONT (L a) (DSN TT St (B a)).
 
 Local Abbreviation DS := (DSt St).
-Local Abbreviation wp := (dowp TT St A L B op).
-Local Abbreviation th := (thoare St A L B op).
+Local Abbreviation wp := (dowp TT St A FL FB op).
+Local Abbreviation th := (thoare St A FL FB op).
 
 (* the variant at the value x, as a function of the value and state *)
 Definition atx (mu : CONT (DS ND) (discrete_DCPO nat)) (x : D) :
@@ -196,7 +198,7 @@ assert (H : forall (n : nat) x s, fonc mu (x, s) = n -> fonc J (x, s) ->
   rewrite whileV_unfold.
   change (wp ND (fbind (t x) (vbranch (vseq b (whileV t b)) (pure F ND) x))
     Q s).
-  refine (thoare_bind St A L B op BD ND
+  refine (thoare_bind St A FL FB op BD ND
     (fun s' => fonc J (x, s') /\ fonc mu (x, s') = n) (t x)
     (vbranch (vseq b (whileV t b)) (pure F ND) x)
     (gpost (DS BD) (R x) (atx mu x) (fun k => (k <= n)%nat)) Q
@@ -205,7 +207,7 @@ assert (H : forall (n : nat) x s, fonc mu (x, s) = n -> fonc J (x, s) ->
   - intros s1 (H1 & H1n).
     change ((fonc mu (x, s1) <= n)%nat) in H1n.
     change (wp ND (fbind (b x) (vdC (whileV t b))) Q s1).
-    refine (thoare_bind St A L B op ND ND
+    refine (thoare_bind St A FL FB op ND ND
       (fun s' => fonc (R x) (true, s') /\ fonc mu (x, s') = fonc mu (x, s1))
       (b x) (vdC (whileV t b))
       (gpost (DS ND) J mu (fun k => (k < fonc mu (x, s1))%nat)) Q
@@ -214,7 +216,7 @@ assert (H : forall (n : nat) x s, fonc mu (x, s) = n -> fonc J (x, s) ->
     change ((fonc mu (y, s2) < fonc mu (x, s1))%nat) in H2n.
     exact (IH (fonc mu (y, s2)) ltac:(lia) y s2 eq_refl H2).
   - intros s1 (H1 & _).
-    change (wp ND (ret_tree A L B ND x) Q s1).
+    change (wp ND (ret_tree A FL FB ND x) Q s1).
     rewrite dowp_ret. exact (Hf x s1 H1). }
 intros x s Hs. exact (H _ x s eq_refl Hs).
 Qed.
