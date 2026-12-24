@@ -59,6 +59,30 @@ Definition prod_ep : EP (PROD_DCPO A1 A2) (PROD_DCPO B1 B2) :=
 
 End ProdEP.
 
+(* two continuous functions, on the products *)
+Section PMap.
+
+Variables A1 B1 A2 B2 : DCPO.
+Variable f1 : CONT A1 B1.
+Variable f2 : CONT A2 B2.
+
+Definition pm (z : A1 * A2) : B1 * B2 := (fonc f1 (fst z), fonc f2 (snd z)).
+
+Lemma pm_continuous :
+is_continuous (P1 := PROD_DCPO A1 A2) (P2 := PROD_DCPO B1 B2) pm.
+Proof.
+apply (pairing_is_continuous (PROD_DCPO A1 A2) B1 B2).
+- exact (comp_is_continuous (P1 := PROD_DCPO A1 A2) (P2 := A1) (P3 := B1)
+    (fonc f1) fst (cont f1) (fst_is_continuous A1 A2)).
+- exact (comp_is_continuous (P1 := PROD_DCPO A1 A2) (P2 := A2) (P3 := B2)
+    (fonc f2) snd (cont f2) (snd_is_continuous A1 A2)).
+Qed.
+
+Definition pmC : CONT (PROD_DCPO A1 A2) (PROD_DCPO B1 B2) :=
+@Build_CONT (PROD_DCPO A1 A2) (PROD_DCPO B1 B2) pm pm_continuous.
+
+End PMap.
+
 (* products of admissible constructions are admissible *)
 Section ProdAdm.
 
@@ -111,9 +135,37 @@ intros Hle Hlub u. split.
     exact (proj2 (Hw _ (ex_intro _ n eq_refl))).
 Qed.
 
+(* the action on endofunctions, componentwise *)
+Definition prod_endo (X : CPO) (h : CONT X X) : CONT (prod_ob X) (prod_ob X) :=
+pmC (ob G1 X) (ob G1 X) (ob G2 X) (ob G2 X) (endo G1 X h) (endo G2 X h).
+
+Lemma prod_endo_id (X : CPO) : prod_endo X (idC X) = idC (prod_ob X).
+Proof.
+apply CONT_equal. extensionality z. destruct z as (x & y).
+change ((fonc (endo G1 X (idC X)) x, fonc (endo G2 X (idC X)) y) = (x, y)).
+rewrite (endo_id G1 X), (endo_id G2 X). reflexivity.
+Qed.
+
+Lemma prod_endo_mono (X : CPO) (h h' : CONT X X) :
+(forall x, fonc h x <= fonc h' x) ->
+forall u, fonc (prod_endo X h) u <= fonc (prod_endo X h') u.
+Proof.
+intros H (x & y). split; [exact (endo_mono G1 X h h' H x) |
+  exact (endo_mono G2 X h h' H y)].
+Qed.
+
+Lemma prod_endo_round (X Y : CPO) (q : EP Y X) :
+prod_endo X (ccomp (emb q) (prj q)) =
+ccomp (emb (prod_ar Y X q)) (prj (prod_ar Y X q)).
+Proof.
+unfold prod_endo. rewrite (endo_round G1 X Y q), (endo_round G2 X Y q).
+apply CONT_equal. extensionality z. destruct z as (x & y). reflexivity.
+Qed.
+
 Definition prod_adm0 : ADM0 :=
 {| ob := prod_ob; ar := prod_ar; ar_id := prod_ar_id; ar_comp := prod_ar_comp;
-   ar_lub := prod_ar_lub |}.
+   ar_lub := prod_ar_lub; endo := prod_endo; endo_id := prod_endo_id;
+   endo_mono := prod_endo_mono; endo_round := prod_endo_round |}.
 
 End ProdAdm.
 
@@ -174,6 +226,32 @@ Definition sum_ep : EP (SUM_DCPO A1 A2) (SUM_DCPO B1 B2) :=
    prj_emb := sum_prj_emb; emb_prj := sum_emb_prj |}.
 
 End SumEP.
+
+(* two continuous functions, on the sums *)
+Section SMap.
+
+Variables A1 B1 A2 B2 : DCPO.
+Variable f1 : CONT A1 B1.
+Variable f2 : CONT A2 B2.
+
+Definition sm (z : A1 + A2) : B1 + B2 :=
+sum_case A1 A2 (SUM_DCPO B1 B2)
+  (fun x => inl (fonc f1 x)) (fun y => inr (fonc f2 y)) z.
+
+Lemma sm_continuous :
+is_continuous (P1 := SUM_DCPO A1 A2) (P2 := SUM_DCPO B1 B2) sm.
+Proof.
+apply (sum_case_is_continuous A1 A2 (SUM_DCPO B1 B2)).
+- exact (comp_is_continuous (P1 := A1) (P2 := B1) (P3 := SUM_DCPO B1 B2)
+    inl (fonc f1) (inl_is_continuous B1 B2) (cont f1)).
+- exact (comp_is_continuous (P1 := A2) (P2 := B2) (P3 := SUM_DCPO B1 B2)
+    inr (fonc f2) (inr_is_continuous B1 B2) (cont f2)).
+Qed.
+
+Definition smC : CONT (SUM_DCPO A1 A2) (SUM_DCPO B1 B2) :=
+@Build_CONT (SUM_DCPO A1 A2) (SUM_DCPO B1 B2) sm sm_continuous.
+
+End SMap.
 
 (* sums of admissible constructions are admissible *)
 Section SumAdm.
@@ -236,9 +314,39 @@ intros Hle Hlub u. split.
       exact (Hw _ (ex_intro _ n eq_refl)).
 Qed.
 
+(* the action on endofunctions, on each side *)
+Definition sum_endo (X : CPO) (h : CONT X X) : CONT (sum_ob X) (sum_ob X) :=
+smC (ob G1 X) (ob G1 X) (ob G2 X) (ob G2 X) (endo G1 X h) (endo G2 X h).
+
+Lemma sum_endo_id (X : CPO) : sum_endo X (idC X) = idC (sum_ob X).
+Proof.
+apply CONT_equal. extensionality z. destruct z as [x | y].
+- change (inl (fonc (endo G1 X (idC X)) x) = (inl x : ob G1 X + ob G2 X)).
+  now rewrite (endo_id G1 X).
+- change (inr (fonc (endo G2 X (idC X)) y) = (inr y : ob G1 X + ob G2 X)).
+  now rewrite (endo_id G2 X).
+Qed.
+
+Lemma sum_endo_mono (X : CPO) (h h' : CONT X X) :
+(forall x, fonc h x <= fonc h' x) ->
+forall u, fonc (sum_endo X h) u <= fonc (sum_endo X h') u.
+Proof.
+intros H [x | y]; [exact (endo_mono G1 X h h' H x) |
+  exact (endo_mono G2 X h h' H y)].
+Qed.
+
+Lemma sum_endo_round (X Y : CPO) (q : EP Y X) :
+sum_endo X (ccomp (emb q) (prj q)) =
+ccomp (emb (sum_ar Y X q)) (prj (sum_ar Y X q)).
+Proof.
+unfold sum_endo. rewrite (endo_round G1 X Y q), (endo_round G2 X Y q).
+apply CONT_equal. extensionality z. destruct z as [x | y]; reflexivity.
+Qed.
+
 Definition sum_adm0 : ADM0 :=
 {| ob := sum_ob; ar := sum_ar; ar_id := sum_ar_id; ar_comp := sum_ar_comp;
-   ar_lub := sum_ar_lub |}.
+   ar_lub := sum_ar_lub; endo := sum_endo; endo_id := sum_endo_id;
+   endo_mono := sum_endo_mono; endo_round := sum_endo_round |}.
 
 End SumAdm.
 
@@ -359,9 +467,37 @@ intros Hle Hlub u. split.
   exact (Hw _ (ex_intro _ n eq_refl)).
 Qed.
 
+(* the action on endofunctions, under the lift *)
+Definition lift_endo (X : CPO) (h : CONT X X) : CONT (lift_ob X) (lift_ob X) :=
+lmap (ob G X) (ob G X) (endo G X h).
+
+Lemma lift_endo_id (X : CPO) : lift_endo X (idC X) = idC (lift_ob X).
+Proof.
+apply CONT_equal. extensionality o. destruct o as [x|]; [ | reflexivity].
+change (lift (fonc (endo G X (idC X)) x) = lift x).
+now rewrite (endo_id G X).
+Qed.
+
+Lemma lift_endo_mono (X : CPO) (h h' : CONT X X) :
+(forall x, fonc h x <= fonc h' x) ->
+forall u, fonc (lift_endo X h) u <= fonc (lift_endo X h') u.
+Proof.
+intros H [x|]; [ | apply refl].
+apply (lift_le_lift (ob G X)). exact (endo_mono G X h h' H x).
+Qed.
+
+Lemma lift_endo_round (X Y : CPO) (q : EP Y X) :
+lift_endo X (ccomp (emb q) (prj q)) =
+ccomp (emb (lift_ar Y X q)) (prj (lift_ar Y X q)).
+Proof.
+unfold lift_endo. rewrite (endo_round G X Y q).
+apply CONT_equal. extensionality o. destruct o as [x|]; reflexivity.
+Qed.
+
 Definition lift_adm0 : ADM0 :=
 {| ob := lift_ob; ar := lift_ar; ar_id := lift_ar_id; ar_comp := lift_ar_comp;
-   ar_lub := lift_ar_lub |}.
+   ar_lub := lift_ar_lub; endo := lift_endo; endo_id := lift_endo_id;
+   endo_mono := lift_endo_mono; endo_round := lift_endo_round |}.
 
 Definition lift_padm0 : PADM0 :=
 {| pa0 := lift_adm0; pab0 := fun X : CPO => lbot;
@@ -456,8 +592,42 @@ intros Hle Hlub u. split.
   exact (Hw _ (ex_intro _ n eq_refl)).
 Qed.
 
+(* the action on endofunctions, on each summand *)
+Definition fam_endo (X : CPO) (h : CONT X X) : CONT (fam_ob X) (fam_ob X) :=
+sgmap I (fun i => ob (G i) X) (fun i => ob (G i) X) (fun i => endo (G i) X h).
+
+Lemma fam_endo_id (X : CPO) : fam_endo X (idC X) = idC (fam_ob X).
+Proof.
+apply CONT_equal. extensionality z. destruct z as (i & x).
+change (sg I (fun i => ob (G i) X) i (fonc (endo (G i) X (idC X)) x) =
+  sg I (fun i => ob (G i) X) i x).
+now rewrite (endo_id (G i) X).
+Qed.
+
+Lemma fam_endo_mono (X : CPO) (h h' : CONT X X) :
+(forall x, fonc h x <= fonc h' x) ->
+forall u, fonc (fam_endo X h) u <= fonc (fam_endo X h') u.
+Proof.
+intros H (i & x).
+apply (sg_le_same I (fun i => ob (G i) X) i).
+exact (endo_mono (G i) X h h' H x).
+Qed.
+
+Lemma fam_endo_round (X Y : CPO) (q : EP Y X) :
+fam_endo X (ccomp (emb q) (prj q)) =
+ccomp (emb (fam_ar Y X q)) (prj (fam_ar Y X q)).
+Proof.
+apply CONT_equal. extensionality z. destruct z as (i & x).
+change (sg I (fun i => ob (G i) X) i
+    (fonc (endo (G i) X (ccomp (emb q) (prj q))) x) =
+  sg I (fun i => ob (G i) X) i
+    (fonc (ccomp (emb (ar (G i) Y X q)) (prj (ar (G i) Y X q))) x)).
+now rewrite (endo_round (G i) X Y q).
+Qed.
+
 Definition fam_adm0 : ADM0 :=
 {| ob := fam_ob; ar := fam_ar; ar_id := fam_ar_id; ar_comp := fam_ar_comp;
-   ar_lub := fam_ar_lub |}.
+   ar_lub := fam_ar_lub; endo := fam_endo; endo_id := fam_endo_id;
+   endo_mono := fam_endo_mono; endo_round := fam_endo_round |}.
 
 End FamAdm.

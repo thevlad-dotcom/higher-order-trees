@@ -42,10 +42,13 @@ Domain equations.
 - `Adm.v`: a pair with a smaller round trip factors through one with a
   larger (`fac`, `fac_comp`); domain constructions (`ADM0`): a function
   from CPOs to DCPOs acting on embedding-projection pairs, preserving
-  composition and lubs of round trips; their round trips increase with
+  composition and lubs of round trips, and acting on continuous
+  endofunctions (`endo`), preserving the identity (`endo_id`), monotone
+  (`endo_mono`), and mapping the round trip of a pair to the round trip
+  of its image (`endo_round`); their round trips increase with
   those of the pairs (`ar_round_le`); a fixed domain (`const_adm0`), the
   parameter (`par_adm0`); constructions with a least element (`PADM0`);
-  function spaces (`fun_ep`, `fun_adm0`, `fun_padm0`).
+  function spaces (`fun_ep`, `fun_endo`, `fun_adm0`, `fun_padm0`).
 - `AdmProd.v`: products, sums, lifting and sums of families of domain
   constructions (`prod_adm0`, `sum_adm0`, `lift_adm0`, `lift_padm0`,
   `fam_adm0`); `sum_adm0` is not used by the class of domain functors.
@@ -60,8 +63,9 @@ Domain equations.
   the pointed ones (`PADM`) have a least element; the rules as
   operations on `ADM` and `PADM` (`const_adm`, `par_adm`, `par_padm`,
   `prod_adm`, `sum_adm`, `lift_adm`, `lift_padm`, `fam_adm`, `fun_adm`,
-  `fun_padm`); their action on objects and on embedding-projection
-  pairs, rule by rule (`ob_prod`, `ar_prod`, ...); they preserve
+  `fun_padm`); their action on objects, on embedding-projection
+  pairs and on continuous endofunctions, rule by rule (`ob_prod`,
+  `ar_prod`, `endo_prod`, ...); they preserve
   identities and composition (`GF_ar_id`, `GF_ar_comp`). All later
   files state their results for `ADM` and `PADM`.
   The theorems are stated for `ADM` and `PADM`, which contain the class.
@@ -71,10 +75,15 @@ Domain equations.
 - `DomEqGen.v`: the solution of X = F X for any F on CPOs acting on
   embedding-projection pairs that preserves composition and lubs of
   round trips (`gT`); `gfold_unfold`, `gunfold_fold`.
-- `DomEqCanon.v`: the solution is canonical: for every CPO `X` and
-  every pair `beta` from `F X` to `X`, exactly one pair from the
-  solution to `X` commutes with the isomorphism and `beta`
-  (`dom_eq_canonical`).
+- `DomEqCanon.v`: for every CPO `X` and every pair `beta` from `F X`
+  to `X`, a pair from the solution to `X` that commutes with the
+  isomorphism and `beta` (`iota`, `iota_alg`); canonicity: for an
+  action `Fd` of `F` on continuous endofunctions with the three laws,
+  the identity of the solution is the least fixed point of
+  `delta h = fold o Fd h o unfold` (`canonicity`).
+- `CanonUnique.v`: a CPO `X` with a pair `beta` from `F X` to `X`,
+  whose identity is the least fixed point of its own `delta`, is in
+  continuous bijection with the solution (`canonical_unique`).
 
 Trees.
 
@@ -97,7 +106,20 @@ Trees.
   responses are fixed at the solution (`TF`), and the isomorphism
   between them and the solution, by folds (`alpha`, `alpha_inv`,
   `alpha_inv_alpha`, `alpha_alpha_inv`); the trees are the canonical
-  solution of their equation (`trees_canonical`).
+  solution of their equation: the identity is the least fixed point of
+  `tdelta` (`trees_canonical`), which acts on the three forms of trees
+  (`tdelta_bot`, `tdelta_ret`, `tdelta_node`); for an effect
+  signature, `tdelta` is the step whose least fixed point is the fold
+  (`step_delta`, `step_canonical`).
+- `Canonicity.v`: for every pointed domain functor, the identity of the
+  solution is the least fixed point of `sdelta` (`sol_canonical`); the
+  iterates of `sdelta` from the least function are the round trips
+  through the levels, and every element is their lub (`sdelta_iter`,
+  `sdelta_iter_lub`); another solution with the same property is in
+  continuous bijection with it (`sol_canonical_unique`); for the
+  equation X = (D + nat * X) lifted, delta on the three forms and its
+  iterates (`list_delta_bot`, `list_delta_inl`, `list_delta_inr`,
+  `list_iter_inr`).
 
 Interaction trees over a signature.
 

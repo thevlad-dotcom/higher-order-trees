@@ -3,13 +3,11 @@ From HO Require Export LimColim.
 
 Unset Implicit Arguments.
 
-(* a domain with the property of the canonical solution is isomorphic to it *)
+(* a solution whose identity is the least fixed point of its delta is T *)
 Section CanonUnique.
 
 Variable F : CPO -> CPO.
 Variable Fep : forall X Y : CPO, EP X Y -> EP (F X) (F Y).
-
-Hypothesis Fep_id : forall X : CPO, Fep X X (ep_id X) = ep_id (F X).
 
 Hypothesis Fep_comp : forall (X Y Z : CPO) (p : EP X Y) (q : EP Y Z),
   ep_comp (F X) (F Y) (F Z) (Fep X Y p) (Fep Y Z q) =
@@ -24,59 +22,49 @@ Hypothesis Fep_lub : forall (X : CPO) (Y : nat -> CPO) (q : forall n, EP (Y n) X
   forall s : F X, is_lub (fun y => exists n,
      y = fonc (emb (Fep (Y n) X (q n))) (fonc (prj (Fep (Y n) X (q n))) s)) s.
 
+Variable Fd : forall X : CPO, CONT X X -> CONT (F X) (F X).
+
+Hypothesis Fd_round : forall (X Y : CPO) (q : EP Y X),
+  Fd X (ccomp (emb q) (prj q)) = ccomp (emb (Fep Y X q)) (prj (Fep Y X q)).
+
 Local Abbreviation T := (gT F Fep).
 Local Abbreviation al := (alpha F Fep Fep_comp Fep_lub).
 
-(* a pair from X to Y commutes with b and c *)
-Definition comm_pair (X Y : CPO) (b : EP (F X) X) (c : EP (F Y) Y)
-(j : EP X Y) : Prop :=
-ep_comp (F X) X Y b j = ep_comp (F X) (F Y) Y (Fep X Y j) c.
-
-Lemma comm_pair_id (X : CPO) (b : EP (F X) X) : comm_pair X X b b (ep_id X).
-Proof.
-unfold comm_pair. rewrite Fep_id.
-rewrite (ep_comp_id_r (F X) X b). symmetry. exact (ep_comp_id_l (F X) X b).
-Qed.
-
-Lemma comm_pair_comp (X Y Z : CPO) (b : EP (F X) X) (c : EP (F Y) Y)
-(d : EP (F Z) Z) (i : EP X Y) (j : EP Y Z) :
-comm_pair X Y b c i -> comm_pair Y Z c d j ->
-comm_pair X Z b d (ep_comp X Y Z i j).
-Proof.
-unfold comm_pair. intros Hi Hj.
-rewrite <- (ep_comp_assoc (F X) X Y Z b i j). rewrite Hi.
-rewrite (ep_comp_assoc (F X) (F Y) Y Z (Fep X Y i) c j). rewrite Hj.
-rewrite <- (ep_comp_assoc (F X) (F Y) (F Z) Z (Fep X Y i) (Fep Y Z j) d).
-rewrite Fep_comp. reflexivity.
-Qed.
-
+(* another solution, or more generally a pair from F X to X *)
 Variable X : CPO.
 Variable beta : EP (F X) X.
 
-(* X has the property of the canonical solution *)
-Hypothesis X_canon : forall (Y : CPO) (c : EP (F Y) Y),
-  exists j : EP X Y, comm_pair X Y beta c j /\
-    forall j' : EP X Y, comm_pair X Y beta c j' -> j' = j.
+(* unfold with beta, h on the components, fold with beta *)
+Definition deltaX (h : CONT X X) : CONT X X :=
+ccomp (emb beta) (ccomp (Fd X h) (prj beta)).
 
-Theorem canonical_unique :
-exists i : EP T X, comm_pair T X al beta i /\
-  forall x : X, fonc (emb i) (fonc (prj i) x) = x.
+Hypothesis X_canon : is_least_fixpoint (X := CONT_DCPO X X) deltaX (idC X).
+
+Local Abbreviation i := (iota F Fep Fep_comp X beta).
+
+(* the round trip of X through T is a fixed point of deltaX *)
+Lemma deltaX_round : deltaX (ccomp (emb i) (prj i)) = ccomp (emb i) (prj i).
 Proof.
-destruct (dom_eq_canonical F Fep Fep_comp Fep_lub X beta) as (Hi & _).
-set (i := iota F Fep Fep_comp X beta) in *.
-destruct (X_canon T al) as (j & Hj & _).
-assert (HB : ep_comp X T X j i = ep_id X).
-{ destruct (X_canon X beta) as (k & _ & Hu).
-  rewrite (Hu (ep_comp X T X j i)
-    (comm_pair_comp X T X beta al beta j i Hj Hi)).
-  symmetry. exact (Hu (ep_id X) (comm_pair_id X beta)). }
-exists i. split; [exact Hi | ].
-intro x.
-assert (Hx : fonc (emb i) (fonc (emb j) x) = x)
-  by exact (f_equal (fun p => fonc (emb p) x) HB).
-assert (Hp : fonc (prj i) x = fonc (emb j) x).
-{ rewrite <- Hx at 1. apply prj_emb. }
-rewrite Hp. exact Hx.
+unfold deltaX. rewrite (Fd_round X T i).
+assert (Hi := iota_alg F Fep Fep_comp Fep_lub X beta).
+apply CONT_equal. extensionality x.
+change (fonc (emb (ep_comp (F T) (F X) X (Fep T X i) beta))
+    (fonc (prj (ep_comp (F T) (F X) X (Fep T X i) beta)) x) =
+  fonc (emb i) (fonc (prj i) x)).
+unfold alg_pair in Hi. rewrite <- Hi.
+change (fonc (emb i) (gfold F Fep Fep_comp (gunfold F Fep Fep_comp
+  (fonc (prj i) x))) = fonc (emb i) (fonc (prj i) x)).
+now rewrite (gfold_unfold F Fep Fep_comp).
+Qed.
+
+(* the pair from T to X commutes with alpha and beta and is a bijection *)
+Theorem canonical_unique :
+exists j : EP T X, alg_pair F Fep Fep_comp Fep_lub X beta j /\
+  forall x : X, fonc (emb j) (fonc (prj j) x) = x.
+Proof.
+exists i. split; [exact (iota_alg F Fep Fep_comp Fep_lub X beta) | ].
+intro x. apply antisym; [apply emb_prj | ].
+exact (proj2 X_canon (ccomp (emb i) (prj i)) deltaX_round x).
 Qed.
 
 End CanonUnique.

@@ -86,7 +86,7 @@ assert (Ht : forall x : U, (tt : U) <= x) by (intros []; apply refl).
 apply antisym; apply emb_least; exact Ht.
 Qed.
 
-(* the solution of X = F X embeds uniquely into every other solution *)
+(* a pair from the solution of X = F X to any other solution *)
 Section DomEqCanon.
 
 Variable F : CPO -> CPO.
@@ -146,16 +146,6 @@ apply (cone_agree DD' gp' (F T) rn
 - intros n x. exact (f_equal (fun p => fonc (emb p) x) (H n)).
 Qed.
 
-Lemma pairs_eq_T (B : DCPO) (P P' : EP T B) :
-(forall n, ep_comp (gDn F n) T B (q n) P =
-           ep_comp (gDn F n) T B (q n) P') -> P = P'.
-Proof.
-intro H. apply EP_equal.
-apply (cone_agree DD gp T (fun n => q n) (ep_lim_compat DD gp) B).
-- exact (gq_lub F Fep).
-- intros n x. exact (f_equal (fun p => fonc (emb p) x) (H n)).
-Qed.
-
 (* another solution, or more generally a pair from F X to X *)
 Variable X : CPO.
 Variable beta : EP (F X) X.
@@ -197,22 +187,6 @@ Qed.
 Definition alg_pair (i : EP T X) : Prop :=
 ep_comp (F T) T X alpha i = ep_comp (F T) (F X) X (Fep T X i) beta.
 
-Lemma alg_level (i : EP T X) : alg_pair i ->
-forall n, ep_comp (gDn F n) T X (q n) i = ux n.
-Proof.
-intros Hi n. induction n as [ | k IH].
-- apply ep_U_unique.
-- transitivity (ep_comp (F (gDn F k)) T X
-    (ep_comp (F (gDn F k)) (F T) T (rn k) alpha) i).
-  { now rewrite alpha_level. }
-  rewrite ep_comp_assoc. unfold alg_pair in Hi. rewrite Hi.
-  rewrite <- ep_comp_assoc.
-  change (ep_comp (F (gDn F k)) (F X) X
-    (ep_comp (F (gDn F k)) (F T) (F X) (Fep (gDn F k) T (q k)) (Fep T X i))
-    beta = ux (S k)).
-  rewrite Fep_comp. rewrite IH. reflexivity.
-Qed.
-
 Lemma iota_alg : alg_pair iota.
 Proof.
 unfold alg_pair. apply pairs_eq_F. intro n.
@@ -225,13 +199,113 @@ change (ux (S n) = ep_comp (F (gDn F n)) (F X) X
 rewrite Fep_comp. rewrite iota_level. reflexivity.
 Qed.
 
-(* there is exactly one pair from T to X that commutes with alpha and beta *)
-Theorem dom_eq_canonical :
-alg_pair iota /\ forall i : EP T X, alg_pair i -> i = iota.
+End DomEqCanon.
+
+(* the identity of the solution is the least fixed point of delta *)
+Section Canonicity.
+
+Variable F : CPO -> CPO.
+Variable Fep : forall X Y : CPO, EP X Y -> EP (F X) (F Y).
+
+Hypothesis Fep_comp : forall (X Y Z : CPO) (p : EP X Y) (q : EP Y Z),
+  ep_comp (F X) (F Y) (F Z) (Fep X Y p) (Fep Y Z q) =
+  Fep X Z (ep_comp X Y Z p q).
+
+Hypothesis Fep_lub : forall (X : CPO) (Y : nat -> CPO) (q : forall n, EP (Y n) X),
+  (forall n k x, Nat.le n k ->
+     fonc (emb (q n)) (fonc (prj (q n)) x) <=
+     fonc (emb (q k)) (fonc (prj (q k)) x)) ->
+  (forall x, is_lub (fun y => exists n,
+     y = fonc (emb (q n)) (fonc (prj (q n)) x)) x) ->
+  forall s : F X, is_lub (fun y => exists n,
+     y = fonc (emb (Fep (Y n) X (q n))) (fonc (prj (Fep (Y n) X (q n))) s)) s.
+
+(* the action of F on continuous endofunctions *)
+Variable Fd : forall X : CPO, CONT X X -> CONT (F X) (F X).
+
+Hypothesis Fd_id : forall X : CPO, Fd X (idC X) = idC (F X).
+
+Hypothesis Fd_mono : forall (X : CPO) (h h' : CONT X X),
+  (forall x, fonc h x <= fonc h' x) ->
+  forall u, fonc (Fd X h) u <= fonc (Fd X h') u.
+
+Hypothesis Fd_round : forall (X Y : CPO) (q : EP Y X),
+  Fd X (ccomp (emb q) (prj q)) = ccomp (emb (Fep Y X q)) (prj (Fep Y X q)).
+
+Local Abbreviation T := (gT F Fep).
+Local Abbreviation DD := (fun n => gDn F n : DCPO).
+Local Abbreviation gp := (gpn F Fep).
+Local Abbreviation q n := (ep_lim DD gp n : EP (gDn F n) T).
+Local Abbreviation al := (alpha F Fep Fep_comp Fep_lub).
+
+(* unfold, h on the components, fold *)
+Definition delta (h : CONT T T) : CONT T T :=
+ccomp (gfoldC F Fep Fep_comp) (ccomp (Fd T h) (gunfoldC F Fep Fep_comp)).
+
+Lemma delta_id : delta (idC T) = idC T.
 Proof.
-split; [exact iota_alg | ].
-intros i Hi. apply pairs_eq_T. intro n.
-rewrite (alg_level i Hi n). symmetry. exact (iota_level n).
+unfold delta. rewrite Fd_id.
+apply CONT_equal. extensionality t.
+exact (gfold_unfold F Fep Fep_comp t).
 Qed.
 
-End DomEqCanon.
+Lemma delta_mono (h h' : CONT T T) :
+(forall t, fonc h t <= fonc h' t) ->
+forall t, fonc (delta h) t <= fonc (delta h') t.
+Proof.
+intros H t.
+change (fonc (gfoldC F Fep Fep_comp)
+    (fonc (Fd T h) (fonc (gunfoldC F Fep Fep_comp) t)) <=
+  fonc (gfoldC F Fep Fep_comp)
+    (fonc (Fd T h') (fonc (gunfoldC F Fep Fep_comp) t))).
+apply (continuous_implies_monotonic _ (cont (gfoldC F Fep Fep_comp))).
+exact (Fd_mono T h h' H _).
+Qed.
+
+(* the round trip of T through level n *)
+Definition round (n : nat) : CONT T T := ccomp (emb (q n)) (prj (q n)).
+
+Lemma delta_round (n : nat) : delta (round n) = round (S n).
+Proof.
+unfold delta, round. rewrite (Fd_round T (gDn F n) (q n)).
+assert (E := alpha_level F Fep Fep_comp Fep_lub n).
+apply CONT_equal. extensionality t.
+change (fonc (emb al) (fonc (emb (grn F Fep n))
+    (fonc (prj (grn F Fep n)) (fonc (prj al) t))) =
+  fonc (emb (q (S n))) (fonc (prj (q (S n))) t)).
+rewrite <- E. reflexivity.
+Qed.
+
+(* the round trips are below every prefixed point of delta *)
+Lemma round_le (h : CONT T T) :
+(forall t, fonc (delta h) t <= fonc h t) ->
+forall n t, fonc (round n) t <= fonc h t.
+Proof.
+intros Hh n. induction n as [ | n IH]; intro t.
+- change (fonc (emb (q 0)) (fonc (prj (q 0)) t) <= fonc h t).
+  apply (emb_least (gDn F 0) T (q 0)).
+  intro x. destruct x, (fonc (prj (q 0)) t). apply refl.
+- rewrite <- delta_round.
+  apply (trans _ (fonc (delta h) t)); [ | apply Hh].
+  exact (delta_mono (round n) h IH t).
+Qed.
+
+(* the identity is the least prefixed point of delta *)
+Lemma id_least_prefix (h : CONT T T) :
+(forall t, fonc (delta h) t <= fonc h t) -> forall t, t <= fonc h t.
+Proof.
+intros Hh t.
+apply (proj2 (gq_lub F Fep t)).
+intros y (n & Hy). subst y.
+exact (round_le h Hh n t).
+Qed.
+
+(* canonicity: the identity of T is the least fixed point of delta *)
+Theorem canonicity : is_least_fixpoint (X := CONT_DCPO T T) delta (idC T).
+Proof.
+split; [exact delta_id | ].
+intros h Hh t. change (t <= fonc h t).
+apply id_least_prefix. intro u. rewrite Hh. apply refl.
+Qed.
+
+End Canonicity.

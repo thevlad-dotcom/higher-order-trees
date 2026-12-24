@@ -78,7 +78,14 @@ Record ADM0 : Type := {
     (forall x, is_lub (fun y => exists n,
        y = fonc (emb (q n)) (fonc (prj (q n)) x)) x) ->
     forall u : ob X, is_lub (fun y => exists n,
-       y = fonc (emb (ar (Y n) X (q n))) (fonc (prj (ar (Y n) X (q n))) u)) u
+       y = fonc (emb (ar (Y n) X (q n))) (fonc (prj (ar (Y n) X (q n))) u)) u;
+  endo : forall X : CPO, CONT X X -> CONT (ob X) (ob X);
+  endo_id : forall X : CPO, endo X (idC X) = idC (ob X);
+  endo_mono : forall (X : CPO) (h h' : CONT X X),
+    (forall x, fonc h x <= fonc h' x) ->
+    forall u, fonc (endo X h) u <= fonc (endo X h') u;
+  endo_round : forall (X Y : CPO) (q : EP Y X),
+    endo X (ccomp (emb q) (prj q)) = ccomp (emb (ar Y X q)) (prj (ar Y X q))
 }.
 
 (* the round trips of the images increase with those of the pairs *)
@@ -113,12 +120,22 @@ split.
 - intros w Hw. apply Hw. now exists 0.
 Qed.
 
+Lemma const_endo_round (C : DCPO) :
+idC C = ccomp (emb (ep_id C)) (prj (ep_id C)).
+Proof.
+apply CONT_equal. reflexivity.
+Qed.
+
 Definition const_adm0 (C : DCPO) : ADM0 :=
 {| ob := fun _ => C;
    ar := fun _ _ _ => ep_id C;
    ar_id := fun _ => eq_refl;
    ar_comp := fun _ _ _ _ _ => ep_comp_id_l C C (ep_id C);
-   ar_lub := fun _ _ _ _ _ u => const_lub C u |}.
+   ar_lub := fun _ _ _ _ _ u => const_lub C u;
+   endo := fun _ _ => idC C;
+   endo_id := fun _ => eq_refl;
+   endo_mono := fun _ _ _ _ u => refl u;
+   endo_round := fun _ _ _ => const_endo_round C |}.
 
 (* the parameter *)
 Definition par_adm0 : ADM0 :=
@@ -126,7 +143,11 @@ Definition par_adm0 : ADM0 :=
    ar := fun (X Y : CPO) (p : EP X Y) => p;
    ar_id := fun _ => eq_refl;
    ar_comp := fun _ _ _ _ _ => eq_refl;
-   ar_lub := fun _ _ _ _ Hlub u => Hlub u |}.
+   ar_lub := fun _ _ _ _ Hlub u => Hlub u;
+   endo := fun (X : CPO) (h : CONT X X) => h;
+   endo_id := fun _ => eq_refl;
+   endo_mono := fun _ _ _ H u => H u;
+   endo_round := fun _ _ _ => eq_refl |}.
 
 (* admissible constructions whose domains have a least element *)
 Record PADM0 : Type := {
@@ -207,6 +228,31 @@ Definition fun_ep : EP (CONT_DCPO A1 A2) (CONT_DCPO B1 B2) :=
    prj_emb := fun_prj_emb; emb_prj := fun_emb_prj |}.
 
 End FunEP.
+
+(* a function between function spaces: before by g1, after by g2 *)
+Section ConjMap.
+
+Variables A1 B1 A2 B2 : DCPO.
+Variable g1 : CONT B1 A1.
+Variable g2 : CONT A2 B2.
+
+Definition cm (f : CONT A1 A2) : CONT B1 B2 := ccomp g2 (ccomp f g1).
+
+Lemma cm_continuous :
+is_continuous (P1 := CONT_DCPO A1 A2) (P2 := CONT_DCPO B1 B2) cm.
+Proof.
+apply (fonc_enough_for_cont (A := CONT_DCPO A1 A2) (B := B1) (C := B2) cm).
+apply (exp_is_continuous (P := CONT_DCPO A1 A2) (A := B1) (B := B2)).
+intro b.
+exact (comp_is_continuous (P1 := CONT_DCPO A1 A2) (P2 := A2) (P3 := B2)
+  (fonc g2) (fun f : CONT A1 A2 => fonc f (fonc g1 b))
+  (cont g2) (eval_is_continuous_snd (fonc g1 b))).
+Qed.
+
+Definition cmC : CONT (CONT_DCPO A1 A2) (CONT_DCPO B1 B2) :=
+@Build_CONT (CONT_DCPO A1 A2) (CONT_DCPO B1 B2) cm cm_continuous.
+
+End ConjMap.
 
 (* function spaces of admissible constructions are admissible *)
 Section FunAdm.
@@ -310,9 +356,46 @@ Qed.
 
 End Lub.
 
+(* the action on endofunctions: f to (G2 h) o f o (G1 h) *)
+Definition fun_endo (X : CPO) (h : CONT X X) : CONT (fun_ob X) (fun_ob X) :=
+cmC (ob G1 X) (ob G1 X) (pob0 G2 X) (pob0 G2 X) (endo G1 X h) (endo G2 X h).
+
+Lemma fun_endo_id (X : CPO) : fun_endo X (idC X) = idC (fun_ob X).
+Proof.
+apply CONT_equal. extensionality f.
+apply (CONT_equal (A := ob G1 X) (B := ob G2 X)). extensionality z.
+change (fonc (endo G2 X (idC X)) (fonc f (fonc (endo G1 X (idC X)) z)) =
+  fonc f z).
+rewrite (endo_id G1 X), (endo_id G2 X). reflexivity.
+Qed.
+
+Lemma fun_endo_mono (X : CPO) (h h' : CONT X X) :
+(forall x, fonc h x <= fonc h' x) ->
+forall u, fonc (fun_endo X h) u <= fonc (fun_endo X h') u.
+Proof.
+intros H f z.
+change (fonc (endo G2 X h) (fonc f (fonc (endo G1 X h) z)) <=
+  fonc (endo G2 X h') (fonc f (fonc (endo G1 X h') z))).
+apply (trans _ (fonc (endo G2 X h') (fonc f (fonc (endo G1 X h) z)))).
+- exact (endo_mono G2 X h h' H _).
+- apply (continuous_implies_monotonic _ (cont (endo G2 X h'))).
+  apply (continuous_implies_monotonic _ (cont f)).
+  exact (endo_mono G1 X h h' H z).
+Qed.
+
+Lemma fun_endo_round (X Y : CPO) (q : EP Y X) :
+fun_endo X (ccomp (emb q) (prj q)) =
+ccomp (emb (fun_ar Y X q)) (prj (fun_ar Y X q)).
+Proof.
+unfold fun_endo. rewrite (endo_round G1 X Y q), (endo_round G2 X Y q).
+apply CONT_equal. extensionality f.
+apply (CONT_equal (A := ob G1 X) (B := ob G2 X)). reflexivity.
+Qed.
+
 Definition fun_adm0 : ADM0 :=
 {| ob := fun_ob; ar := fun_ar; ar_id := fun_ar_id; ar_comp := fun_ar_comp;
-   ar_lub := fun_ar_lub |}.
+   ar_lub := fun_ar_lub; endo := fun_endo; endo_id := fun_endo_id;
+   endo_mono := fun_endo_mono; endo_round := fun_endo_round |}.
 
 Definition fun_padm0 : PADM0 :=
 {| pa0 := fun_adm0;

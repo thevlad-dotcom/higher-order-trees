@@ -99,3 +99,4 @@ ho/CallccKExamplesCond.v
 ho/WpCond.v
 ho/HOSyracuseCong.v
 ho/DomainFunctor.v
+ho/Canonicity.v

@@ -117,21 +117,77 @@ Variables GL GB : A -> ADM.
 Variable D : DCPO.
 
 Local Abbreviation G := (tree_padm A GL GB D).
+Local Abbreviation T := (TS A GL GB D).
 
-Variable X : CPO.
-Variable beta : EP (pob G X) X.
+(* delta for the equation of the trees *)
+Definition tdelta (h : CONT T T) : CONT T T :=
+delta (pob G) (ar G) (ar_comp G) (endo G) h.
 
-(* a pair from the trees to X that commutes with the isomorphisms *)
-Definition tcanon_pair (i : EP (TS A GL GB D) X) : Prop :=
-alg_pair (pob G) (ar G) (ar_comp G) (ar_lub G) X beta i.
-
-Theorem trees_canonical :
-exists i : EP (TS A GL GB D) X,
-  tcanon_pair i /\ forall i', tcanon_pair i' -> i' = i.
+Theorem trees_canonical : is_least_fixpoint (X := CONT_DCPO T T) tdelta (idC T).
 Proof.
-destruct (dom_eq_canonical (pob G) (ar G) (ar_comp G) (ar_lub G) X beta)
-  as (H1 & H2).
-eexists. split; [exact H1 | exact H2].
+exact (canonicity (pob G) (ar G) (ar_comp G) (ar_lub G) (endo G)
+  (endo_id G) (endo_mono G) (endo_round G)).
+Qed.
+
+(* delta on the three forms of trees *)
+Lemma tdelta_bot (h : CONT T T) : fonc (tdelta h) (tbot A GL GB D) = tbot A GL GB D.
+Proof.
+change (fonc (tfoldC A GL GB D) (fonc (endo G T h)
+  (fonc (tunfoldC A GL GB D) (tbot A GL GB D))) = tbot A GL GB D).
+rewrite tunfold_bot. exact (sfold_bot G).
+Qed.
+
+Lemma tdelta_ret (h : CONT T T) (x : D) :
+fonc (tdelta h) (tret A GL GB D x) = tret A GL GB D x.
+Proof.
+change (fonc (tfoldC A GL GB D) (fonc (endo G T h)
+  (fonc (tunfoldC A GL GB D) (tret A GL GB D x))) = tret A GL GB D x).
+rewrite tunfold_ret. reflexivity.
+Qed.
+
+Lemma tdelta_node (h : CONT T T) (a : A) (u : ob (GL a) T)
+(k : CONT (ob (GB a) T) T) :
+fonc (tdelta h) (tnode A GL GB D a u k) =
+tnode A GL GB D a (fonc (endo (GL a) T h) u)
+  (ccomp h (ccomp k (endo (GB a) T h))).
+Proof.
+change (fonc (tfoldC A GL GB D) (fonc (endo G T h)
+  (fonc (tunfoldC A GL GB D) (tnode A GL GB D a u k))) =
+  tnode A GL GB D a (fonc (endo (GL a) T h) u)
+    (ccomp h (ccomp k (endo (GB a) T h)))).
+rewrite tunfold_node. reflexivity.
 Qed.
 
 End Canonical.
+
+(* for an effect signature, delta is the step whose least fixed point is fold *)
+Section EffectSignature.
+
+Variable A : Type.
+Variables L B : A -> DCPO.
+Variable D : DCPO.
+
+Local Abbreviation cL := (fun a => const_adm (L a)).
+Local Abbreviation cB := (fun a => const_adm (B a)).
+Local Abbreviation T := (TS A cL cB D).
+Local Abbreviation step := (fstep A cL cB D T (tretC A cL cB D) (tnodeC A cL cB D)).
+
+Lemma step_delta (h : CONT T T) : step h = tdelta A cL cB D h.
+Proof.
+apply CONT_equal. extensionality t.
+destruct (tree_cases A cL cB D t) as [-> | [(x & ->) | (a & u & k & ->)]].
+- rewrite (ps_bot A cL cB D h). symmetry. exact (tdelta_bot A cL cB D h).
+- rewrite (ps_ret A cL cB D h x). symmetry. exact (tdelta_ret A cL cB D h x).
+- rewrite (ps_node A cL cB D h a u k), (tdelta_node A cL cB D h a u k).
+  f_equal. now apply CONT_equal.
+Qed.
+
+(* the identity is the least fixed point of that step, by canonicity *)
+Theorem step_canonical : is_least_fixpoint (X := CONT_DCPO T T) step (idC T).
+Proof.
+assert (E : step = tdelta A cL cB D)
+  by (extensionality h; exact (step_delta h)).
+rewrite E. exact (trees_canonical A cL cB D).
+Qed.
+
+End EffectSignature.

@@ -1,4 +1,4 @@
-(* The class of domain functors, by its rules, and their action on pairs. *)
+(* The class of domain functors, by its rules, and their actions. *)
 From HO Require Export AdmProd.
 
 Unset Implicit Arguments.
@@ -124,6 +124,34 @@ Proof. reflexivity. Qed.
 Lemma ar_fun (G1 : ADM) (G2 : PADM) :
 ar (fun_adm G1 G2) X Y q =
 fun_ep (ob G1 X) (ob G1 Y) (pob G2 X) (pob G2 Y) (ar G1 X Y q) (ar G2 X Y q).
+Proof. reflexivity. Qed.
+
+(* the action on continuous endofunctions, rule by rule *)
+Variable h : CONT X X.
+
+Lemma endo_const (C : DCPO) : endo (const_adm C) X h = idC C.
+Proof. reflexivity. Qed.
+
+Lemma endo_par : endo par_adm X h = h.
+Proof. reflexivity. Qed.
+
+Lemma endo_prod (G1 G2 : ADM) :
+endo (prod_adm G1 G2) X h =
+pmC (ob G1 X) (ob G1 X) (ob G2 X) (ob G2 X) (endo G1 X h) (endo G2 X h).
+Proof. reflexivity. Qed.
+
+Lemma endo_sum (A : Type) (G : A -> ADM) :
+endo (fam_adm A G) X h =
+sgmap A (fun a => ob (G a) X) (fun a => ob (G a) X) (fun a => endo (G a) X h).
+Proof. reflexivity. Qed.
+
+Lemma endo_lift (G : ADM) :
+endo (lift_adm G) X h = lmap (ob G X) (ob G X) (endo G X h).
+Proof. reflexivity. Qed.
+
+Lemma endo_fun (G1 : ADM) (G2 : PADM) :
+endo (fun_adm G1 G2) X h =
+cmC (ob G1 X) (ob G1 X) (pob G2 X) (pob G2 X) (endo G1 X h) (endo G2 X h).
 Proof. reflexivity. Qed.
 
 End Rules.
