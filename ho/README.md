@@ -9,7 +9,7 @@ DCPO of values.
   on (`domain`, `monad`, `state`, `prob`, `logic`).
   `lib/domain/Kleene.v`: fixed-point induction for one least fixed point
   (`ffix_ind`) and for two (`ffix_ind2`, `ffix_transfer`).
-- `ho/` (78 files): the files below.
+- `ho/` (79 files): the files below.
 
 Domains.
 
@@ -129,6 +129,12 @@ Systems of domain equations.
 - `SysUnique.v`: a solution of a system whose identities are below every
   fixed point of its delta is in continuous bijection with the solution,
   at every index (`sys_unique`) and on the products (`prod_unique`).
+- `SysMix.v`: one action of the functors on two families of continuous
+  functions in opposite directions (`smix`; `amix` for one unknown), with
+  identities and composition (`smix_id`, `smix_comp`); the action on
+  embedding-projection pairs and the action on families `h` are its two
+  uses (`smix_emb`, `smix_prj`, `smix_act`); every functor built by the
+  rules has it (`sgf_mix`, `gf_mix`).
 - `SysExamples.v`: trees with a forest of subtrees.
 
 Trees.

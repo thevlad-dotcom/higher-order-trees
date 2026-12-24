@@ -104,6 +104,7 @@ ho/SysEqGen.v
 ho/SysFunctor.v
 ho/SysProduct.v
 ho/SysUnique.v
+ho/SysMix.v
 ho/SysExamples.v
 ho/NTreeEq.v
 ho/NTreeBase.v
