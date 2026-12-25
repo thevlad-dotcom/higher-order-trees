@@ -94,6 +94,220 @@ Local Abbreviation FB := (sBf F).
 Local Abbreviation LT := liberal_truth_CPO.
 Local Abbreviation TT := truth_CPO.
 
+(* the weakest precondition of a while loop is a least fixed point *)
+Section VFix.
+
+Variable V : CPO.
+Variable St : DCPO.
+Variable op : forall a, CONT (L a) (DSN V St (B a)).
+Variable t : D -> TB.
+Variable b : D -> PR.
+
+Local Abbreviation DS := (DSt St).
+Local Abbreviation wp := (dowp V St A FL FB op).
+Local Abbreviation W := (CONT_CPO (DS ND) V).
+
+(* two continuous functions equal at every point are equal *)
+Lemma cont_eq (E : DCPO) (f g : CONT E V) :
+(forall p, fonc f p = fonc g p) -> f = g.
+Proof.
+intro H. apply (antisym (p := CONT_Poset E V)); intro p; rewrite (H p);
+apply refl.
+Qed.
+
+(* a function of a value from a set and of a state *)
+Definition dpair (I : Type) (f : I -> CONT St V) :
+CONT (DS (discrete_DCPO I)) V :=
+@Build_CONT (DS (discrete_DCPO I)) V (uncurry (fun i s => fonc (f i) s))
+  (uncurry_preserves_cont (A := discrete_DCPO I) (B := St) (C := V)
+    (fun i s => fonc (f i) s) (fun i => cont (f i))
+    (fun s => @from_discrete_cont I V (fun i => fonc (f i) s))).
+
+(* s => wp m Q s *)
+Definition wpc (E : DCPO) (m : Compat.itree F E) (Q : CONT (DS E) V) :
+CONT St V :=
+@Build_CONT St V (fun s => wp E m Q s)
+  (dowp_continuous_state V St A FL FB op E m Q).
+
+(* after the test at x: wp of the body for J if true, Q at x if false *)
+Definition bpost (x : D) (J Q : CONT (DS ND) V) : CONT (DS BD) V :=
+dpair bool (fun v : bool =>
+  wpc ND (if v then b x else pure F ND x) (if v then J else Q)).
+
+Lemma bpost_true (x : D) (J Q : CONT (DS ND) V) (s : St) :
+fonc (bpost x J Q) (true, s) = wp ND (b x) J s.
+Proof. reflexivity. Qed.
+
+Lemma bpost_false (x : D) (J Q : CONT (DS ND) V) (s : St) :
+fonc (bpost x J Q) (false, s) = fonc Q (x, s).
+Proof. exact (dowp_ret V St A FL FB op ND x Q s). Qed.
+
+Lemma bpost_mono (x : D) (J J' Q : CONT (DS ND) V) :
+(forall p, fonc J p <= fonc J' p) ->
+forall p, fonc (bpost x J Q) p <= fonc (bpost x J' Q) p.
+Proof.
+intros H [[|] s].
+- exact (dowp_monotone V St A FL FB op ND (b x) J J' s H).
+- apply refl.
+Qed.
+
+(* one round of the loop, on functions of the value and the state *)
+Definition wstep (Q J : CONT (DS ND) V) : CONT (DS ND) V :=
+dpair D (fun x => wpc BD (t x) (bpost x J Q)).
+
+Lemma wstep_apply (Q J : CONT (DS ND) V) (x : D) (s : St) :
+fonc (wstep Q J) (x, s) = wp BD (t x) (bpost x J Q) s.
+Proof. reflexivity. Qed.
+
+Lemma wstep_mono (Q : CONT (DS ND) V) :
+is_monotonic (P1 := W) (P2 := W) (wstep Q).
+Proof.
+intros J J' H [x s].
+exact (dowp_monotone V St A FL FB op BD (t x) (bpost x J Q) (bpost x J' Q) s
+  (bpost_mono x J J' Q H)).
+Qed.
+
+Lemma wstep_continuous (Q : CONT (DS ND) V) :
+is_continuous (P1 := W) (P2 := W) (wstep Q).
+Proof.
+apply (fonc_enough_for_cont (A := W) (B := DS ND) (C := V)).
+apply (exp_is_continuous (P := W) (A := DS ND) (B := V)).
+intros [x s].
+change (is_continuous (P1 := W) (P2 := V)
+  (fun J : W => wp BD (t x) (bpost x J Q) s)).
+apply (comp_is_continuous (P1 := W) (P2 := CONT_DCPO (DS BD) V) (P3 := V)
+  (fun R => wp BD (t x) R s) (fun J : W => bpost x J Q)
+  (dowp_continuous_post V St A FL FB op BD (t x) s)).
+apply (fonc_enough_for_cont (A := W) (B := DS BD) (C := V)).
+apply (exp_is_continuous (P := W) (A := DS BD) (B := V)).
+intros [[|] s'].
+- change (is_continuous (P1 := W) (P2 := V) (fun J : W => wp ND (b x) J s')).
+  exact (dowp_continuous_post V St A FL FB op ND (b x) s').
+- exact (cst_is_continuous (P1 := W) (P2 := V) (wp ND (pure F ND x) Q s')).
+Qed.
+
+(* (x, s) => wp (phi x) Q s *)
+Definition wpw (Q : CONT (DS ND) V) (phi : D -> PR) : CONT (DS ND) V :=
+dbind_post V St A FL FB op ND ND (vdC phi) Q.
+
+Lemma wpw_apply (Q : CONT (DS ND) V) (phi : D -> PR) (x : D) (s : St) :
+fonc (wpw Q phi) (x, s) = wp ND (phi x) Q s.
+Proof. reflexivity. Qed.
+
+Lemma wpw_bot (Q : CONT (DS ND) V) : wpw Q (bot (c := X)) = bot (c := W).
+Proof.
+apply cont_eq. intros [x s]. exact (dowp_bot V St A FL FB op ND Q s).
+Qed.
+
+Lemma wpw_continuous (Q : CONT (DS ND) V) :
+is_continuous (P1 := X) (P2 := W) (wpw Q).
+Proof.
+apply (fonc_enough_for_cont (A := X) (B := DS ND) (C := V)).
+apply (exp_is_continuous (P := X) (A := DS ND) (B := V)).
+intros [x s].
+change (is_continuous (P1 := X) (P2 := V) (fun phi : X => wp ND (phi x) Q s)).
+exact (comp_is_continuous (P1 := X) (P2 := PR) (P3 := V)
+  (fun m => wp ND m Q s) (fun phi : X => phi x)
+  (dowp_continuous V St A FL FB op ND Q s)
+  (apply_exp_cont (A := D) (B := PR) x)).
+Qed.
+
+(* one round of the loop on trees is one round on their wp *)
+Lemma wpw_vstep (Q : CONT (DS ND) V) (phi : D -> PR) :
+wpw Q (vstep t b phi) = wstep Q (wpw Q phi).
+Proof.
+apply cont_eq. intros [x s].
+change (wp ND (fbind (t x) (vbranch (vseq b phi) (pure F ND) x)) Q s =
+  wp BD (t x) (bpost x (wpw Q phi) Q) s).
+unfold fbind. rewrite dowp_bind. f_equal.
+apply cont_eq. intros [[|] s'].
+- change (wp ND (fbind (b x) (vdC phi)) Q s' = wp ND (b x) (wpw Q phi) s').
+  unfold fbind. rewrite dowp_bind. reflexivity.
+- reflexivity.
+Qed.
+
+Lemma wpw_whileV_unfold (Q : CONT (DS ND) V) :
+wpw Q (whileV t b) = wstep Q (wpw Q (whileV t b)).
+Proof.
+rewrite <- wpw_vstep. f_equal.
+apply functional_extensionality. intro x. apply whileV_unfold.
+Qed.
+
+(* the wp of the loop is the least fixed point of one round *)
+Theorem wpw_whileV (Q : CONT (DS ND) V) :
+wpw Q (whileV t b) = ffix (X := W) (wstep Q).
+Proof.
+apply (antisym (p := W)).
+- change (ord (p := W) (wpw Q (ffix (X := X) (vstep t b)))
+    (ffix (X := W) (wstep Q))).
+  apply (ffix_ind (X := X) (vstep t b)
+    (fun phi : X => ord (p := W) (wpw Q phi) (ffix (X := W) (wstep Q)))).
+  + apply continuous_implies_monotonic. apply vstep_continuous.
+  + exact (admissible_le (X := X) (Y := W) (wpw Q) (ffix (X := W) (wstep Q))
+      (wpw_continuous Q)).
+  + rewrite wpw_bot. apply bot_least.
+  + intros phi IH. rewrite wpw_vstep.
+    apply (trans (p := W) _ _ _ (wstep_mono Q _ _ IH)).
+    rewrite (ffix_fixpoint_eq (X := W) (wstep Q) (wstep_continuous Q)).
+    apply refl.
+- apply (ffix_ind (X := W) (wstep Q)
+    (fun J : W => ord (p := W) J (wpw Q (whileV t b)))).
+  + apply wstep_mono.
+  + exact (admissible_le (X := W) (Y := W) (fun J => J)
+      (wpw Q (whileV t b)) (id_is_continuous (P := W))).
+  + apply bot_least.
+  + intros J IH.
+    apply (trans (p := W) _ _ _ (wstep_mono Q _ _ IH)).
+    rewrite <- wpw_whileV_unfold. apply refl.
+Qed.
+
+Theorem wstep_least_fixpoint (Q : CONT (DS ND) V) :
+is_least_fixpoint (X := W) (wstep Q) (ffix (X := W) (wstep Q)).
+Proof.
+exact (Kleene (A := W) (wstep Q) (wstep_continuous Q)).
+Qed.
+
+Theorem wp_whileV (Q : CONT (DS ND) V) (x : D) (s : St) :
+wp ND (whileV t b x) Q s = fonc (ffix (X := W) (wstep Q)) (x, s).
+Proof.
+exact (f_equal (fun c : CONT (DS ND) V => fonc c (x, s)) (wpw_whileV Q)).
+Qed.
+
+(* upper bound: J with one round of J below J *)
+Theorem whileV_upper (Q J : CONT (DS ND) V) :
+(forall x s, wp BD (t x) (bpost x J Q) s <= fonc J (x, s)) ->
+forall x s, wp ND (whileV t b x) Q s <= fonc J (x, s).
+Proof.
+intro H.
+assert (HH : ord (p := W) (ffix (X := W) (wstep Q)) J).
+{ apply (ffix_ind (X := W) (wstep Q) (fun K : W => ord (p := W) K J)).
+  - apply wstep_mono.
+  - exact (admissible_le (X := W) (Y := W) (fun K => K) J
+      (id_is_continuous (P := W))).
+  - apply bot_least.
+  - intros K IH.
+    apply (trans (p := W) _ _ _ (wstep_mono Q _ _ IH)).
+    intros [x s]. exact (H x s). }
+intros x s. rewrite wp_whileV. exact (HH (x, s)).
+Qed.
+
+(* lower bound: K 0 least, K (n+1) below one round of K n *)
+Theorem whileV_lower (Q : CONT (DS ND) V) (K : nat -> CONT (DS ND) V) :
+(forall x s, fonc (K 0) (x, s) <= bot) ->
+(forall n x s, fonc (K (S n)) (x, s) <= wp BD (t x) (bpost x (K n) Q) s) ->
+forall n x s, fonc (K n) (x, s) <= wp ND (whileV t b x) Q s.
+Proof.
+intros H0 H1.
+assert (HH : forall n, ord (p := W) (K n) (wpw Q (whileV t b))).
+{ induction n as [|n IH].
+  - intros [x s]. exact (trans _ _ _ (H0 x s) (bot_least _)).
+  - rewrite wpw_whileV_unfold. intros [x s].
+    exact (trans _ _ _ (H1 n x s) (wstep_mono Q _ _ IH (x, s))). }
+intros n x s. exact (HH n (x, s)).
+Qed.
+
+End VFix.
+
 (* partial correctness *)
 Section VPartial.
 
@@ -104,7 +318,7 @@ Local Abbreviation DS := (DSt St).
 Local Abbreviation wp := (dowp LT St A FL FB op).
 Local Abbreviation ph := (phoare St A FL FB op).
 
-(* the while rule, with the invariant J *)
+(* the while rule, with the invariant J: an upper bound *)
 Theorem phoare_whileV (t : D -> TB) (b : D -> PR) (J : CONT (DS ND) LT)
 (R : D -> CONT (DS BD) LT) (Q : CONT (DS ND) LT) :
 (forall x, ph BD (fun s => fonc J (x, s)) (t x) (R x)) ->
@@ -112,43 +326,14 @@ Theorem phoare_whileV (t : D -> TB) (b : D -> PR) (J : CONT (DS ND) LT)
 (forall x s, fonc (R x) (false, s) -> fonc Q (x, s)) ->
 forall x, ph ND (fun s => fonc J (x, s)) (whileV t b x) Q.
 Proof.
-intros Ht Hb Hf.
-assert (H : forall x s, fonc J (x, s) ->
-  wp ND (ffix (X := X) (vstep t b) x) Q s).
-{ apply (ffix_ind (X := X) (vstep t b)
-    (fun phi : X => forall x s, fonc J (x, s) -> wp ND (phi x) Q s)).
-  - apply continuous_implies_monotonic. apply vstep_continuous.
-  - apply (admissible_forall (X := X)
-      (fun x (phi : X) => forall s, fonc J (x, s) -> wp ND (phi x) Q s)).
-    intro x.
-    apply (admissible_forall (X := X)
-      (fun s (phi : X) => fonc J (x, s) -> wp ND (phi x) Q s)).
-    intro s.
-    apply (admissible_forall (X := X)
-      (fun (_ : fonc J (x, s)) (phi : X) => wp ND (phi x) Q s)).
-    intros _.
-    exact (lt_admissible X (fun phi : X => wp ND (phi x) Q s)
-      (comp_is_continuous (P1 := X) (P2 := PR) (P3 := LT)
-        (fun m => wp ND m Q s) (fun phi : X => phi x)
-        (dowp_continuous LT St A FL FB op ND Q s)
-        (apply_exp_cont (A := D) (B := PR) x))).
-  - intros x s _. change (wp ND bot Q s).
-    rewrite dowp_bot. exact Logic.I.
-  - intros phi IH x s Hs.
-    change (wp ND (fbind (t x) (vbranch (vseq b phi) (pure F ND) x)) Q s).
-    refine (phoare_bind St A FL FB op BD ND (fun s' => fonc J (x, s')) (t x)
-      (vbranch (vseq b phi) (pure F ND) x) (R x) Q (Ht x) _ s Hs).
-    intros [|].
-    + intros s1 Hs1.
-      change (wp ND (fbind (b x) (vdC phi)) Q s1).
-      refine (phoare_bind St A FL FB op ND ND
-        (fun s' => fonc (R x) (true, s')) (b x) (vdC phi) J Q (Hb x) _
-        s1 Hs1).
-      intros y s2 Hs2. exact (IH y s2 Hs2).
-    + intros s1 Hs1.
-      change (wp ND (ret_tree A FL FB ND x) Q s1).
-      rewrite dowp_ret. exact (Hf x s1 Hs1). }
-intros x s Hs. exact (H x s Hs).
+intros Ht Hb Hf x s Hs.
+refine (whileV_upper LT St op t b Q J _ x s Hs).
+intros x' s' Hs'.
+refine (dowp_monotone LT St A FL FB op BD (t x')
+  (bpost LT St op b x' J Q) (R x') s' _ (Ht x' s' Hs')).
+intros [[|] s1] H1.
+- exact (Hb x' s1 H1).
+- rewrite bpost_false. exact (Hf x' s1 H1).
 Qed.
 
 End VPartial.
@@ -178,7 +363,7 @@ ccomp mu (@Build_CONT (DS BD) (DS ND) (fun p => (x, snd p))
   (pairing_is_continuous (DS BD) ND St (fun _ => x) snd
     (@cst_is_continuous (DS BD) ND x) (snd_is_continuous BD St))).
 
-(* the while rule, with the invariant J and the variant mu *)
+(* the while rule, with the invariant J and the variant mu: a lower bound *)
 Theorem thoare_whileV (t : D -> TB) (b : D -> PR) (J : CONT (DS ND) TT)
 (R : D -> CONT (DS BD) TT) (Q : CONT (DS ND) TT)
 (mu : CONT (DS ND) (discrete_DCPO nat)) :
@@ -191,34 +376,27 @@ Theorem thoare_whileV (t : D -> TB) (b : D -> PR) (J : CONT (DS ND) TT)
 (forall x s, fonc (R x) (false, s) -> fonc Q (x, s)) ->
 forall x, th ND (fun s => fonc J (x, s)) (whileV t b x) Q.
 Proof.
-intros Ht Hb Hf.
-assert (H : forall (n : nat) x s, fonc mu (x, s) = n -> fonc J (x, s) ->
-  wp ND (whileV t b x) Q s).
-{ intro n. induction n as [n IH] using lt_wf_ind. intros x s Hn Hs.
-  rewrite whileV_unfold.
-  change (wp ND (fbind (t x) (vbranch (vseq b (whileV t b)) (pure F ND) x))
-    Q s).
-  refine (thoare_bind St A FL FB op BD ND
-    (fun s' => fonc J (x, s') /\ fonc mu (x, s') = n) (t x)
-    (vbranch (vseq b (whileV t b)) (pure F ND) x)
-    (gpost (DS BD) (R x) (atx mu x) (fun k => (k <= n)%nat)) Q
-    (Ht x n) _ s (conj Hs Hn)).
-  intros [|].
-  - intros s1 (H1 & H1n).
-    change ((fonc mu (x, s1) <= n)%nat) in H1n.
-    change (wp ND (fbind (b x) (vdC (whileV t b))) Q s1).
-    refine (thoare_bind St A FL FB op ND ND
-      (fun s' => fonc (R x) (true, s') /\ fonc mu (x, s') = fonc mu (x, s1))
-      (b x) (vdC (whileV t b))
-      (gpost (DS ND) J mu (fun k => (k < fonc mu (x, s1))%nat)) Q
-      (Hb x (fonc mu (x, s1))) _ s1 (conj H1 eq_refl)).
-    intros y s2 (H2 & H2n).
-    change ((fonc mu (y, s2) < fonc mu (x, s1))%nat) in H2n.
-    exact (IH (fonc mu (y, s2)) ltac:(lia) y s2 eq_refl H2).
-  - intros s1 (H1 & _).
-    change (wp ND (ret_tree A FL FB ND x) Q s1).
-    rewrite dowp_ret. exact (Hf x s1 H1). }
-intros x s Hs. exact (H _ x s eq_refl Hs).
+intros Ht Hb Hf x s Hs.
+pose (K := fun n : nat => gpost (DS ND) J mu (fun k => (k < n)%nat)).
+refine (whileV_lower TT St op t b Q K _ _ (S (fonc mu (x, s))) x s
+  (conj Hs (Nat.lt_succ_diag_r _))).
+- intros x' s' [_ H]. exact (Nat.nlt_0_r _ H).
+- intros n x' s' [HJ Hn].
+  change ((fonc mu (x', s') < S n)%nat) in Hn.
+  refine (dowp_monotone TT St A FL FB op BD (t x')
+    (gpost (DS BD) (R x') (atx mu x')
+      (fun k => (k <= fonc mu (x', s'))%nat))
+    (bpost TT St op b x' (K n) Q) s' _
+    (Ht x' (fonc mu (x', s')) s' (conj HJ eq_refl))).
+  intros [[|] s1] [H1 H1n].
+  + change ((fonc mu (x', s1) <= fonc mu (x', s'))%nat) in H1n.
+    refine (dowp_monotone TT St A FL FB op ND (b x')
+      (gpost (DS ND) J mu (fun k => (k < fonc mu (x', s1))%nat))
+      (K n) s1 _ (Hb x' (fonc mu (x', s1)) s1 (conj H1 eq_refl))).
+    intros [y s2] [H2 H2n].
+    change ((fonc mu (y, s2) < fonc mu (x', s1))%nat) in H2n.
+    split; [exact H2|]. change ((fonc mu (y, s2) < n)%nat). lia.
+  + rewrite bpost_false. exact (Hf x' s1 H1).
 Qed.
 
 End VTotal.

@@ -41,6 +41,7 @@ ho/State.v
 ho/StateItree.v
 ho/StateWp.v
 ho/SumCont.v
+lib/domain/Below.v
 lib/domain/CPO.v
 lib/domain/Cont.v
 lib/domain/ContSum.v
@@ -61,6 +62,7 @@ lib/domain/Product.v
 lib/domain/Scott.v
 lib/domain/Setof.v
 lib/domain/Unit.v
+lib/domain/UnitInterval.v
 lib/logic/Continuation.v
 lib/logic/LiberalTruth.v
 lib/logic/Truth.v
@@ -110,3 +112,7 @@ ho/NTreeEq.v
 ho/NTreeBase.v
 ho/NTreeIface.v
 ho/NTreeExamples.v
+ho/Prob.v
+ho/ObsChange.v
+ho/StateK.v
+ho/Retry.v

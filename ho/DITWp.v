@@ -146,6 +146,44 @@ apply (comp_is_continuous
 Qed.
 
 (* congruent programs, for equations satisfied by the observation *)
+(* an operation node with any continuation on the positions *)
+Lemma dowp_vis_pos (D : DCPO) (a : A) (u : L a) (k : CONT (Pos A B) (T D))
+(Q : CONT (DS D) V) (s : St) :
+dowp D (vis A SL SB D a u k) Q s =
+dstate_wp V St (B a) (fonc (op a) u)
+  (dbind_post (B a) D (ccomp k (sgC A B a)) Q) s.
+Proof.
+assert (E : dobs D (vis A SL SB D a u k) =
+  bind SM (B a) D (fonc (op a) u) (dobs_k (B a) D (ccomp k (sgC A B a)))).
+{ unfold dobs, dobsm. cbn [mmor interp_mor].
+  change (cont_fun (interp A SL SB SM op D) (vis A SL SB D a u k) =
+    bind SM (B a) D (fonc (op a) u)
+      (dobs_k (B a) D (ccomp k (sgC A B a)))).
+  unfold interp. rewrite foldA_vis.
+  f_equal. apply CONT_equal. reflexivity. }
+unfold dowp. rewrite E. reflexivity.
+Qed.
+
+(* the weakest precondition is continuous in the state *)
+Lemma dowp_continuous_state (D : DCPO) (m : T D) (Q : CONT (DS D) V) :
+is_continuous (P1 := St) (P2 := V) (fun s => dowp D m Q s).
+Proof.
+exact (comp_is_continuous
+  (P1 := St) (P2 := N V (DS D)) (P3 := V)
+  (fun c : CONT (QD V (DS D)) V => fonc c Q)
+  (fonc (dobs D m : CONT St (N V (DS D))))
+  (@eval_is_continuous_snd (QD V (DS D)) V Q)
+  (cont (dobs D m : CONT St (N V (DS D))))).
+Qed.
+
+(* the weakest precondition is continuous in the postcondition *)
+Lemma dowp_continuous_post (D : DCPO) (m : T D) (s : St) :
+is_continuous (P1 := CONT_DCPO (DS D) V) (P2 := V) (fun Q => dowp D m Q s).
+Proof.
+exact (cont (fonc (dobs D m : CONT St (N V (DS D))) s
+  : CONT (QD V (DS D)) V)).
+Qed.
+
 Section DEquivalence.
 
 Variable R : forall D : DCPO, T D -> T D -> Prop.

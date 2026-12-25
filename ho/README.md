@@ -220,6 +220,37 @@ Interaction trees over a signature.
   (`bind_is_fold`, `interp_is_fold`).
 - `Cost.v`: the cost domain [0,inf] (`KV`), the fair mix of two costs
   (`mixK`) and the continuation monad on costs (`KM`).
+- `Prob.v`: the Probability signature, with one operation, the choice
+  with probability p (`ProbSig`); its predicate transformer, for
+  observations with a continuous mix: the mix of the postcondition at
+  true and at false (`choose_op`). It relies on `lib/domain/Below.v`
+  (the elements of a CPO below a given element form a CPO) and
+  `lib/domain/UnitInterval.v` (the unit interval `UI`, as the costs
+  below 1, and its mix `ui_mix`).
+- `ObsChange.v`: change of observations along a strict continuous
+  function phi: if the predicate transformers of the operations commute
+  with phi, so do the weakest preconditions of all trees (`dowp_obs`);
+  the instance for State (`swp_obs`); the function from the truth values
+  to a CPO that maps true to a given element c (`of_truthC`); from
+  total correctness to c (`dowp_of_truth`), and to c as a lower bound
+  (`dowp_of_truth_lower`, and `swp_of_truth_lower` for State).
+- `StateK.v`: the continuation monad whose results are functions of
+  the state, into the state transformer over the continuation monad
+  (`toSm`) and back (`fromS`, `toS_fromS`); an interpretation into this
+  continuation monad gives weakest preconditions with the state
+  (`opS`, `dowp_S`).
+- `Retry.v`: a task of n steps is retried until a coin flip says it
+  succeeded. The task is a loop over State (`task`): it terminates,
+  with truth values, by the total-correctness loop rule (`task_total`);
+  by the change of observations, a lower bound for all observations
+  (`task_lower`); by the upper-bound rule, an upper bound
+  (`task_upper`). The program is a forever loop with a break, over
+  call/cc, State and the coin (`retry`): it is congruent to the task
+  followed by a while loop (`retry_cong`); a tree over State has the
+  same weakest precondition over the whole signature (`kwp_inj`); the
+  two loop rules on the while loop (`loop_lower`, `loop_upper`); the
+  program succeeds with probability 1 (`retry_succeeds`) and flips the
+  coin 2 times on average (`retry_attempts`).
 
 State and the logic.
 
@@ -243,10 +274,14 @@ State and the logic.
   library (`phoare_while` with an invariant; `thoare_while` with an
   invariant and a continuous variant into the discrete natural numbers).
 - `DITWhile.v`: while loops that pass a value from a set (`whileV`,
-  `whileV_unfold`), for every effect, with their rules: partial
-  correctness with an invariant (`phoare_whileV`), and total correctness
-  with an invariant and a continuous variant on values and states
-  (`thoare_whileV`).
+  `whileV_unfold`), for every effect. For every CPO of observations,
+  the weakest precondition of the loop is the least fixed point of one
+  round (`wstep`, `wpw_whileV`, `wstep_least_fixpoint`, `wp_whileV`),
+  with an upper-bound rule (`whileV_upper`) and a lower-bound rule
+  (`whileV_lower`). Instances: partial correctness with an invariant
+  (`phoare_whileV`, from the upper bound), and total correctness with an
+  invariant and a continuous variant on values and states
+  (`thoare_whileV`, from the lower bound).
 - `OneState.v`: the continuation monad into the state transformer over it
   with one state (`to1m`); every interpretation into the continuation
   monad gives the weakest precondition with one state (`dobs_one`,
