@@ -31,7 +31,7 @@ apply antisym.
 Qed.
 
 
-(* a strict continuous function that commutes with the steps maps least fixed point to least fixed point *)
+(* a strict continuous map commuting with the steps preserves least fixed points *)
 Lemma ffix_fusion (X Y : CPO) (H : X -> Y) (f : X -> X) (g : Y -> Y) :
 is_continuous H -> is_continuous f -> is_continuous g ->
 H bot = bot -> (forall x, H (f x) = g (H x)) -> H (ffix f) = ffix g.

@@ -4,8 +4,7 @@ From Logic Require Export Continuation.
 
 Unset Implicit Arguments.
 
-(* the continuation monad whose results are functions of the state, *)
-(* as the state transformer over the continuation monad *)
+(* continuations with results depending on the state, as state transformers *)
 Section StateK.
 
 Variable V : CPO.

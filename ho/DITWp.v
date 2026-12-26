@@ -145,7 +145,6 @@ apply (comp_is_continuous
   + exact (@mmor_continuous _ _ dobsm D).
 Qed.
 
-(* congruent programs, for equations satisfied by the observation *)
 (* an operation node with any continuation on the positions *)
 Lemma dowp_vis_pos (D : DCPO) (a : A) (u : L a) (k : CONT (Pos A B) (T D))
 (Q : CONT (DS D) V) (s : St) :
@@ -184,6 +183,7 @@ exact (cont (fonc (dobs D m : CONT St (N V (DS D))) s
   : CONT (QD V (DS D)) V)).
 Qed.
 
+(* congruent programs, for equations satisfied by the observation *)
 Section DEquivalence.
 
 Variable R : forall D : DCPO, T D -> T D -> Prop.
