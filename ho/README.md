@@ -73,6 +73,10 @@ Domain equations.
 - `SumFamily.v`: the sum of the family over the two booleans and the
   disjoint sum of the library (`SUM_DCPO`) are related by continuous
   inverse bijections (`sum_is_family`).
+- `ProdFamily.v`: the product of a family of DCPOs is a DCPO
+  (`FP_DCPO`), and a CPO for a family of CPOs (`FP_CPO`); the binary
+  product and the product of the family over the two booleans are
+  related by continuous inverse bijections (`prod_is_family`).
 - `DomEqGen.v`: the solution of X = F X for any F on CPOs acting on
   embedding-projection pairs that preserves composition and lubs of
   round trips (`gT`); `gfold_unfold`, `gunfold_fold`.
@@ -85,6 +89,17 @@ Domain equations.
 - `CanonUnique.v`: a CPO `X` with a pair `beta` from `F X` to `X`,
   whose identity is the least fixed point of its own `delta`, is in
   continuous bijection with the solution (`canonical_unique`).
+
+- `LocalCont.v`: locally continuous functors of one unknown, acting on
+  pairs of functions in opposite directions: identities, composition, continuity (`Fa_id`, `Fa_comp`,
+  `Fa_cont`); a pair is mapped to a pair (`lc_ep`); the limit is a
+  solution (`lcT`, `lc_fold_unfold`, `lc_unfold_fold`); the identity of
+  the limit is the least fixed point of delta (`lc_canonicity`).
+- `LocalContEx.v`: two locally continuous functors, with their limits and
+  canonicity: X = (D + nat * X) lifted, whose action does not depend on
+  the second function (`lact2`, `listT`, `list_canonicity`); X = [X -> X]
+  lifted, whose action maps up k to up (f o k o g) (`fact`, `funT`,
+  `fun_canonicity`).
 
 - `TreeEq.v`: the solution of X = G X for a pointed domain functor `G`
   (`solT`, `sfoldC`, `sunfoldC`).
