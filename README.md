@@ -36,4 +36,4 @@ probabilities also use the two axioms of Rocq's library of real numbers.
 
 ## Size
 
-About 22,900 lines (`rocq wc`): 6,300 in `lib/`, 16,500 in `ho/`.
+About 23,000 lines (`rocq wc`): 6,300 in `lib/`, 16,700 in `ho/`.

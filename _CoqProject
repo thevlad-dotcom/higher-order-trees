@@ -72,6 +72,8 @@ lib/prob/Continuation.v
 lib/state/StateT.v
 ho/TreeLib.v
 ho/AdmProd.v
+ho/SumFamily.v
+ho/ProdFamily.v
 ho/DomEqUseG.v
 ho/DomEqSum.v
 ho/HOSyracuse.v

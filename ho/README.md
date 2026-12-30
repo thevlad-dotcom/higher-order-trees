@@ -70,6 +70,13 @@ Domain equations.
   identities and composition (`GF_ar_id`, `GF_ar_comp`). All later
   files state their results for `ADM` and `PADM`.
   The theorems are stated for `ADM` and `PADM`, which contain the class.
+- `SumFamily.v`: the sum of the family over the two booleans and the
+  disjoint sum of the library (`SUM_DCPO`) are related by continuous
+  inverse bijections (`sum_is_family`).
+- `ProdFamily.v`: the product of a family of DCPOs is a DCPO
+  (`FP_DCPO`), and a CPO for a family of CPOs (`FP_CPO`); the binary
+  product and the product of the family over the two booleans are
+  related by continuous inverse bijections (`prod_is_family`).
 - `DomEqGen.v`: the solution of X = F X for any F on CPOs acting on
   embedding-projection pairs that preserves composition and lubs of
   round trips (`gT`); `gfold_unfold`, `gunfold_fold`.
