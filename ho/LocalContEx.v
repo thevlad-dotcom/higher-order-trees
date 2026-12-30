@@ -116,6 +116,190 @@ Proof.
 exact (lc_canonicity F lact2 lact2_id lact2_comp lact2_cont).
 Qed.
 
+(* the fold: one strict function satisfies the equations of an algebra *)
+Section ListRec.
+
+Variable C : CPO.
+Variable a : CONT (F C) C.
+Hypothesis a_strict : fonc a lbot = bot.
+
+Local Abbreviation ldelta := (lc_delta F lact2 lact2_id lact2_comp lact2_cont).
+
+Definition is_hom (h : CONT listT C) : Prop :=
+ccomp h list_fold = ccomp a (lact listT C h).
+
+Definition lphi (h : CONT listT C) : CONT listT C :=
+ccomp a (ccomp (lact listT C h) list_unfold).
+
+Lemma hom_at (h : CONT listT C) (z : F listT) :
+is_hom h -> fonc h (fonc list_fold z) = fonc a (fonc (lact listT C h) z).
+Proof.
+intro H. exact (f_equal (fun k => fonc k z) H).
+Qed.
+
+Lemma hom_fix (h : CONT listT C) : is_hom h <-> lphi h = h.
+Proof.
+split; intro H.
+- apply CONT_equal. extensionality t.
+  change (fonc a (fonc (lact listT C h) (fonc list_unfold t)) = fonc h t).
+  rewrite <- (hom_at h _ H). now rewrite list_fold_unfold.
+- apply CONT_equal. extensionality z.
+  change (fonc h (fonc list_fold z) = fonc a (fonc (lact listT C h) z)).
+  rewrite <- H at 1.
+  change (fonc a (fonc (lact listT C h) (fonc list_unfold (fonc list_fold z)))
+    = fonc a (fonc (lact listT C h) z)).
+  now rewrite list_unfold_fold.
+Qed.
+
+Lemma hom_delta (h : CONT listT C) (e : CONT listT listT) :
+is_hom h -> ccomp h (ldelta e) = lphi (ccomp h e).
+Proof.
+intro H. apply CONT_equal. extensionality t.
+change (fonc h (fonc list_fold (fonc (lact listT listT e) (fonc list_unfold t)))
+  = fonc a (fonc (lact listT C (ccomp h e)) (fonc list_unfold t))).
+rewrite (hom_at h _ H). now rewrite lact_comp.
+Qed.
+
+Lemma lphi_cont :
+is_continuous (P1 := CONT_DCPO listT C) (P2 := CONT_DCPO listT C) lphi.
+Proof.
+apply (comp_is_continuous (P1 := CONT_DCPO listT C)
+  (P2 := CONT_DCPO (F listT) (F C)) (P3 := CONT_DCPO listT C)
+  (fun k => ccomp a (ccomp k list_unfold)) (lact listT C)).
+- apply (comp_is_continuous (P1 := CONT_DCPO (F listT) (F C))
+    (P2 := CONT_DCPO listT (F C)) (P3 := CONT_DCPO listT C)
+    (fun k => ccomp a k) (fun k => ccomp k list_unfold)).
+  + exact (ccomp_continuous_arg listT (F C) C a).
+  + exact (ccomp_continuous_fst listT (F listT) (F C) list_unfold).
+- exact (lact_cont listT C).
+Qed.
+
+Lemma ldelta_cont :
+is_continuous (P1 := CONT_DCPO listT listT) (P2 := CONT_DCPO listT listT)
+  ldelta.
+Proof.
+apply (comp_is_continuous (P1 := CONT_DCPO listT listT)
+  (P2 := CONT_DCPO (F listT) (F listT)) (P3 := CONT_DCPO listT listT)
+  (fun k => ccomp list_fold (ccomp k list_unfold)) (lact listT listT)).
+- apply (comp_is_continuous (P1 := CONT_DCPO (F listT) (F listT))
+    (P2 := CONT_DCPO listT (F listT)) (P3 := CONT_DCPO listT listT)
+    (fun k => ccomp list_fold k) (fun k => ccomp k list_unfold)).
+  + exact (ccomp_continuous_arg listT (F listT) listT list_fold).
+  + exact (ccomp_continuous_fst listT (F listT) (F listT) list_unfold).
+- exact (lact_cont listT listT).
+Qed.
+
+(* the identity is the least upper bound of the iterates of delta *)
+Lemma id_ffix : ffix (X := CONT_CPO listT listT) ldelta = idC listT.
+Proof.
+destruct (Kleene (A := CONT_CPO listT listT) ldelta ldelta_cont) as [Hf Hl].
+destruct list_canonicity as [Hf' Hl'].
+apply (antisym (p := CONT_Poset listT listT)).
+- now apply Hl.
+- now apply Hl'.
+Qed.
+
+(* fold maps the least element to the least element *)
+Lemma list_fold_bot : fonc list_fold lbot = bot.
+Proof.
+apply antisym; [|apply bot_least].
+rewrite <- (list_fold_unfold bot).
+apply (continuous_implies_monotonic _ (cont list_fold)).
+exact (bot_least (c := F listT) _).
+Qed.
+
+Lemma hom_strict (h : CONT listT C) : is_hom h -> fonc h bot = bot.
+Proof.
+intro H. rewrite <- list_fold_bot. rewrite (hom_at h _ H). exact a_strict.
+Qed.
+
+(* a function that satisfies the equations is below every other one *)
+Lemma hom_le (h h' : CONT listT C) :
+is_hom h -> is_hom h' -> ord (p := CONT_Poset listT C) h h'.
+Proof.
+intros H H'.
+assert (Hp : ord (p := CONT_Poset listT C)
+  (ccomp h (ffix (X := CONT_CPO listT listT) ldelta)) h').
+{ apply (ffix_ind (X := CONT_CPO listT listT) ldelta
+    (fun e => ord (p := CONT_Poset listT C) (ccomp h e) h')).
+  - exact (continuous_implies_monotonic _ ldelta_cont).
+  - exact (admissible_le (X := CONT_DCPO listT listT) (Y := CONT_DCPO listT C)
+      (fun e => ccomp h e) h' (ccomp_continuous_arg listT listT C h)).
+  - intro t. change (fonc h bot <= fonc h' t). rewrite (hom_strict h H).
+    apply bot_least.
+  - intros e He.
+    change (ord (p := CONT_Poset listT C) (ccomp h (ldelta e)) h').
+    rewrite (hom_delta h e H), <- (proj1 (hom_fix h') H').
+    exact (continuous_implies_monotonic _ lphi_cont _ _ He). }
+rewrite id_ffix in Hp.
+intro t. exact (Hp t).
+Qed.
+
+(* at most one function satisfies the equations *)
+Theorem hom_unique (h h' : CONT listT C) : is_hom h -> is_hom h' -> h = h'.
+Proof.
+intros H H'. apply (antisym (p := CONT_Poset listT C)); now apply hom_le.
+Qed.
+
+(* one function satisfies the equations *)
+Theorem hom_exists : is_hom (ffix (X := CONT_CPO listT C) lphi).
+Proof.
+apply hom_fix.
+exact (ffix_fixpoint_eq (X := CONT_CPO listT C) lphi lphi_cont).
+Qed.
+
+End ListRec.
+
+(* the fold with a function for each form of element *)
+Section ListFold.
+
+Variable C : CPO.
+Variable f : CONT D C.
+Variable g : CONT (PROD_DCPO NatD C) C.
+
+Definition lalg : CONT (F C) C :=
+@Build_CONT (F C) C
+  (sext (SG_DCPO bool (SF C)) C (fonc (scaseC (SF C) C f g)))
+  (sext_continuous (SG_DCPO bool (SF C)) C _ (cont (scaseC (SF C) C f g))).
+
+(* the equations: least element, up (inl d), up (inr (n, t)) *)
+Definition fold_eqs (h : CONT listT C) : Prop :=
+fonc h bot = bot /\
+(forall d : D, fonc h (fonc list_fold (lift (sinl (SF listT) d))) = fonc f d) /\
+(forall (n : nat) (t : listT),
+  fonc h (fonc list_fold (lift (sinr (SF listT) (n, t)))) =
+  fonc g (n, fonc h t)).
+
+Lemma fold_eqs_hom (h : CONT listT C) : fold_eqs h <-> is_hom C lalg h.
+Proof.
+split.
+- intros (H0 & H1 & H2). apply CONT_equal. extensionality z.
+  destruct z as [([ | ] & x) | ].
+  + exact (H1 x).
+  + destruct x as (n & t). exact (H2 n t).
+  + change (fonc h (fonc list_fold lbot) = bot).
+    now rewrite list_fold_bot.
+- intro H. repeat split.
+  + exact (hom_strict C lalg (eq_refl _) h H).
+  + intro d. exact (hom_at C lalg h _ H).
+  + intros n t. exact (hom_at C lalg h _ H).
+Qed.
+
+(* exactly one continuous function satisfies the equations *)
+Theorem list_rec_exists : exists h : CONT listT C, fold_eqs h.
+Proof.
+exists (ffix (X := CONT_CPO listT C) (lphi C lalg)).
+apply fold_eqs_hom. exact (hom_exists C lalg).
+Qed.
+
+Theorem list_rec_unique (h h' : CONT listT C) :
+fold_eqs h -> fold_eqs h' -> h = h'.
+Proof.
+intros H H'. apply (hom_unique C lalg (eq_refl _)); now apply fold_eqs_hom.
+Qed.
+
+End ListFold.
+
 End ListLocalCont.
 
 (* F X = [X -> X] lifted is a locally continuous functor; f and g are used *)

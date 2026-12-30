@@ -97,7 +97,8 @@ Domain equations.
   the limit is the least fixed point of delta (`lc_canonicity`).
 - `LocalContEx.v`: two locally continuous functors, with their limits and
   canonicity: X = (D + nat * X) lifted, whose action does not depend on
-  the second function (`lact2`, `listT`, `list_canonicity`); X = [X -> X]
+  the second function (`lact2`, `listT`, `list_canonicity`), with the
+  uniqueness of its fold (`list_rec_exists`, `list_rec_unique`); X = [X -> X]
   lifted, whose action maps up k to up (f o k o g) (`fact`, `funT`,
   `fun_canonicity`).
 
