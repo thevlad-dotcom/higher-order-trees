@@ -105,6 +105,7 @@ ho/DomainFunctor.v
 ho/Canonicity.v
 ho/SysAdm.v
 ho/LocalContEx.v
+ho/RuleFunctor.v
 ho/SysEqGen.v
 ho/SysFunctor.v
 ho/SysProduct.v

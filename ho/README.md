@@ -101,6 +101,11 @@ Domain equations.
   uniqueness of its fold (`list_rec_exists`, `list_rec_unique`); X = [X -> X]
   lifted, whose action maps up k to up (f o k o g) (`fact`, `funT`,
   `fun_canonicity`).
+- `RuleFunctor.v`: the functors of one unknown built by the six rules, with
+  their action on pairs of functions (`lconst`, `lvar`, `lprod`, `lsum`,
+  `llift`, `lfun`); they are locally continuous, hence the solution and its
+  canonicity (`ruleT`, `rule_canonicity`); the two functors above built by
+  the rules (`listR`, `funR`).
 
 - `TreeEq.v`: the solution of X = G X for a pointed domain functor `G`
   (`solT`, `sfoldC`, `sunfoldC`).
