@@ -14,7 +14,6 @@ ho/Adm.v
 ho/DomEqGen.v
 ho/DomEqCanon.v
 ho/LimColim.v
-ho/CanonUnique.v
 ho/LocalCont.v
 ho/DomEqExamples.v
 ho/HOCommon.v
@@ -73,12 +72,9 @@ lib/prob/Continuation.v
 lib/state/StateT.v
 ho/TreeLib.v
 ho/AdmProd.v
-ho/SumFamily.v
-ho/ProdFamily.v
 ho/DomEqUseG.v
 ho/DomEqSum.v
 ho/HOSyracuse.v
-ho/TreeEq.v
 ho/CallccK.v
 ho/CondEq.v
 ho/CallccKGen.v
@@ -102,14 +98,11 @@ ho/CallccKExamplesCond.v
 ho/WpCond.v
 ho/HOSyracuseCong.v
 ho/DomainFunctor.v
-ho/Canonicity.v
 ho/SysAdm.v
-ho/LocalContEx.v
 ho/RuleFunctor.v
 ho/SysEqGen.v
 ho/SysFunctor.v
 ho/SysProduct.v
-ho/SysUnique.v
 ho/SysMix.v
 ho/SysExamples.v
 ho/NTreeEq.v

@@ -70,13 +70,6 @@ Domain equations.
   identities and composition (`GF_ar_id`, `GF_ar_comp`). All later
   files state their results for `ADM` and `PADM`.
   The theorems are stated for `ADM` and `PADM`, which contain the class.
-- `SumFamily.v`: the sum of the family over the two booleans and the
-  disjoint sum of the library (`SUM_DCPO`) are related by continuous
-  inverse bijections (`sum_is_family`).
-- `ProdFamily.v`: the product of a family of DCPOs is a DCPO
-  (`FP_DCPO`), and a CPO for a family of CPOs (`FP_CPO`); the binary
-  product and the product of the family over the two booleans are
-  related by continuous inverse bijections (`prod_is_family`).
 - `DomEqGen.v`: the solution of X = F X for any F on CPOs acting on
   embedding-projection pairs that preserves composition and lubs of
   round trips (`gT`); `gfold_unfold`, `gunfold_fold`.
@@ -86,40 +79,16 @@ Domain equations.
   action `Fd` of `F` on continuous endofunctions with the three laws,
   the identity of the solution is the least fixed point of
   `delta h = fold o Fd h o unfold` (`canonicity`).
-- `CanonUnique.v`: a CPO `X` with a pair `beta` from `F X` to `X`,
-  whose identity is the least fixed point of its own `delta`, is in
-  continuous bijection with the solution (`canonical_unique`).
-
 - `LocalCont.v`: locally continuous functors of one unknown, acting on
   pairs of functions in opposite directions: identities, composition, continuity (`Fa_id`, `Fa_comp`,
   `Fa_cont`); a pair is mapped to a pair (`lc_ep`); the limit is a
   solution (`lcT`, `lc_fold_unfold`, `lc_unfold_fold`); the identity of
   the limit is the least fixed point of delta (`lc_canonicity`).
-- `LocalContEx.v`: two locally continuous functors, with their limits and
-  canonicity: X = (D + nat * X) lifted, whose action does not depend on
-  the second function (`lact2`, `listT`, `list_canonicity`), with the
-  uniqueness of its fold (`list_rec_exists`, `list_rec_unique`); X = [X -> X]
-  lifted, whose action maps up k to up (f o k o g) (`fact`, `funT`,
-  `fun_canonicity`).
 - `RuleFunctor.v`: the functors of one unknown built by the six rules, with
   their action on pairs of functions (`lconst`, `lvar`, `lprod`, `lsum`,
   `llift`, `lfun`); they are locally continuous, hence the solution and its
-  canonicity (`ruleT`, `rule_canonicity`); the two functors above built by
+  canonicity (`ruleT`, `rule_canonicity`); X = (D + nat * X) lifted and X = [X -> X] lifted built by
   the rules (`listR`, `funR`).
-
-- `TreeEq.v`: the solution of X = G X for a pointed domain functor `G`
-  (`solT`, `sfoldC`, `sunfoldC`).
-- `Canonicity.v`: for every pointed domain functor, the identity of the
-  solution is the least fixed point of `sdelta` (`sol_canonical`); the
-  iterates of `sdelta` from the least function are the round trips
-  through the levels, and every element is their lub (`sdelta_iter`,
-  `sdelta_iter_lub`); another solution with the same property is in
-  continuous bijection with it (`sol_canonical_unique`); for the
-  equation X = (D + nat * X) lifted, delta on the three forms and its
-  iterates (`list_delta_bot`, `list_delta_inl`, `list_delta_inr`,
-  `list_iter_inr`).
-
-Systems of domain equations.
 
 - `SysAdm.v`: domain constructions of a family of CPOs indexed by a
   type `I` (`SADM0`): the action on families of embedding-projection
@@ -147,9 +116,6 @@ Systems of domain equations.
   `prod_fold_unfold`, `prod_unfold_fold`), the solutions of the system
   are its factors (`factor`), and canonicity holds on `SP`
   (`prod_delta_id`, `prod_delta_least`).
-- `SysUnique.v`: a solution of a system whose identities are below every
-  fixed point of its delta is in continuous bijection with the solution,
-  at every index (`sys_unique`) and on the products (`prod_unique`).
 - `SysMix.v`: one action of the functors on two families of continuous
   functions in opposite directions (`smix`; `amix` for one unknown), with
   identities and composition (`smix_id`, `smix_comp`); the action on

@@ -21,7 +21,7 @@ Requires Rocq 9.3 and its Stdlib 9.2.
 
 | Paper                                   | Main files in `ho/`                                    |
 |-----------------------------------------|--------------------------------------------------------|
-| Domain equations, canonicity            | `EP.v`, `Limit.v`, `LocalCont.v`, `Sys*.v`, `Canonicity.v` |
+| Domain equations, canonicity            | `EP.v`, `Limit.v`, `LocalCont.v`, `Sys*.v`, `RuleFunctor.v` |
 | Interaction trees, fold, monad, freeness | `NTree*.v`, `ITree.v`, `ITFold.v`, `ITMonad.v`, `Free.v` |
 | Congruence, combination of effects      | `Cong.v`, `CondEq.v`, `ITCoprod.v`, `DomEqSum.v`       |
 | Program logics                          | `DITWp.v`, `DITHoare.v`, `DITWhile.v`, `ObsChange.v`   |
@@ -36,4 +36,4 @@ probabilities also use the two axioms of Rocq's library of real numbers.
 
 ## Size
 
-About 23,700 lines (`rocq wc`): 6,300 in `lib/`, 17,300 in `ho/`.
+About 22,900 lines (`rocq wc`): 6,300 in `lib/`, 16,500 in `ho/`.

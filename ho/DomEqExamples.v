@@ -1,5 +1,5 @@
 From Stdlib Require Import FunctionalExtensionality Arith Lia.
-From HO Require Export CanonUnique DomainFunctor.
+From HO Require Export LimColim DomainFunctor.
 
 Unset Implicit Arguments.
 

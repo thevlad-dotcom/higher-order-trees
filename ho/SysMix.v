@@ -1,6 +1,6 @@
 (* One action on two families of functions in opposite directions. *)
 From Stdlib Require Import FunctionalExtensionality IndefiniteDescription.
-From HO Require Export SysUnique.
+From HO Require Export SysFunctor LimColim.
 
 Unset Implicit Arguments.
 
