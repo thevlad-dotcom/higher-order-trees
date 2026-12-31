@@ -177,7 +177,7 @@ Definition op2 (a : A2) : CONT (LT (inr a)) (SM (BT (inr a))) :=
 match a as a' return CONT (LT (inr a')) (SM (BT (inr a'))) with
 | inl Get => sdop V SE UP Get
 | inl Put => sdop V SE UP Put
-| inr u => choose_op V mix mix_cont NatD u
+| inr u => flip_op V mix mix_cont NatD u
 end.
 
 (* their interpretation in the continuation monad *)

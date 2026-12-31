@@ -214,10 +214,10 @@ Interaction trees over a signature.
   (`bind_is_fold`, `interp_is_fold`).
 - `Cost.v`: the cost domain [0,inf] (`KV`), the fair mix of two costs
   (`mixK`) and the continuation monad on costs (`KM`).
-- `Prob.v`: the Probability signature, with one operation, the choice
+- `Prob.v`: the Probability signature, with one operation, Flip,
   with probability p (`ProbSig`); its predicate transformer, for
   observations with a continuous mix: the mix of the postcondition at
-  true and at false (`choose_op`). It relies on `lib/domain/Below.v`
+  true and at false (`flip_op`). It relies on `lib/domain/Below.v`
   (the elements of a CPO below a given element form a CPO) and
   `lib/domain/UnitInterval.v` (the unit interval `UI`, as the costs
   below 1, and its mix `ui_mix`).
