@@ -320,7 +320,7 @@ may be built on the solution itself.
 - `HOStore.v`: the sum of two effects: a store that holds a program
   (State whose states are the programs: `Get` returns the stored
   program, `Put` stores one) and Writer (`OWrite`). Each has its
-  interpretation (`st_hd`, `ou_hd`) in the state transformer over the trees of Writer
+  interpretation (`st_hd`, `ou_hd`) in the state transformer over Writer
   trees, the store being the state (`SMO`); `runM` is their pair
   (`sum_interp`), and `run` runs a program from a store, with its
   equations; storing a program and running the stored one
