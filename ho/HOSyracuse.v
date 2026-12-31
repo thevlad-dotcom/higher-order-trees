@@ -112,7 +112,7 @@ Qed.
 
 End Invariant.
 
-(* Syracuse through Landin's knot: State whose states are a tree and a number, and output *)
+(* Syracuse through Landin's knot: State whose states are a tree and a number, and Writer *)
 Section SyracuseKnot.
 
 Local Abbreviation SN := (prod_adm par_adm (const_adm (discrete_DCPO nat))).
@@ -131,12 +131,12 @@ Local Abbreviation BS := (GSB SA GB TP).
 Local Abbreviation FLS := (GFL SA GL U).
 Local Abbreviation FBS := (GFB SA GB U).
 
-(* reading and writing the state, and printing *)
+(* reading and writing the state, and writing *)
 Definition kget (k : CONT St PR) : PR := impureC ST U (inl Get) tt k.
 Definition kput (st : St) (m : PR) : PR :=
 impureC ST U (inl Put) st (cstC U PR m).
-Definition kprint (n : nat) (m : PR) : PR :=
-impureC ST U (inr OPrint) n (cstC U PR m).
+Definition kwrite (n : nat) (m : PR) : PR :=
+impureC ST U (inr OWrite) n (cstC U PR m).
 
 (* the tree that reads the stored tree and runs it *)
 Definition fstC : CONT St TT :=
@@ -144,22 +144,22 @@ Definition fstC : CONT St TT :=
 
 Definition srun : PR := kget fstC.
 
-(* after printing n: stop at 1, otherwise store the next number and run the stored tree *)
+(* after writing n: stop at 1, otherwise store the next number and run the stored tree *)
 Definition scont (p : TT) (n : nat) : PR :=
 if Nat.eqb n 1 then pure ST U tt else kput (p, syr n) srun.
 
 Lemma scont_continuous (n : nat) :
-is_continuous (P1 := TT) (P2 := PR) (fun p => kprint n (scont p n)).
+is_continuous (P1 := TT) (P2 := PR) (fun p => kwrite n (scont p n)).
 Proof.
 unfold scont. destruct (Nat.eqb n 1).
 - apply (cst_is_continuous (P1 := TT) (P2 := PR)).
-- unfold kprint.
+- unfold kwrite.
   apply (comp_is_continuous (P1 := TT) (P2 := PR) (P3 := PR)
-    (fun m => impureC ST U (inr OPrint) n (cstC U PR m))
+    (fun m => impureC ST U (inr OWrite) n (cstC U PR m))
     (fun p => kput (p, syr n) srun)).
   + exact (comp_is_continuous (P1 := PR) (P2 := CONT_DCPO U PR) (P3 := PR)
-      (impureC ST U (inr OPrint) n) (cstC U PR)
-      (impureC_continuous_k ST U (inr OPrint) n) (cstC_continuous U PR)).
+      (impureC ST U (inr OWrite) n) (cstC U PR)
+      (impureC_continuous_k ST U (inr OWrite) n) (cstC_continuous U PR)).
   + unfold kput.
     exact (comp_is_continuous (P1 := TT) (P2 := St) (P3 := PR)
       (fun st => impureC ST U (inl Put) st (cstC U PR srun))
@@ -170,26 +170,26 @@ Qed.
 
 Lemma sbody_k_continuous :
 is_continuous (P1 := St) (P2 := PR)
-  (fun st : TT * nat => kprint (snd st) (scont (fst st) (snd st))).
+  (fun st : TT * nat => kwrite (snd st) (scont (fst st) (snd st))).
 Proof.
 apply (argwise_continuous (A := TT) (B := discrete_DCPO nat) (C := PR)
-  (fun st : TT * nat => kprint (snd st) (scont (fst st) (snd st)))).
-- intro p. exact (from_discrete_cont (fun n => kprint n (scont p n))).
+  (fun st : TT * nat => kwrite (snd st) (scont (fst st) (snd st)))).
+- intro p. exact (from_discrete_cont (fun n => kwrite n (scont p n))).
 - intro n. exact (scont_continuous n).
 Qed.
 
 Definition sbodyK : CONT St PR :=
-@Build_CONT St PR (fun st : TT * nat => kprint (snd st) (scont (fst st) (snd st)))
+@Build_CONT St PR (fun st : TT * nat => kwrite (snd st) (scont (fst st) (snd st)))
   sbody_k_continuous.
 
-(* the body: read the number, print it, and go on *)
+(* the body: read the number, write it, and go on *)
 Definition sbody : PR := kget sbodyK.
 Definition sloop : TT := sbody.
 
 (* from n: store the body with n, and run the stored tree *)
 Definition sknot (n : nat) : PR := kput (sloop, n) srun.
 
-(* the State operations, and a print that leaves the observation unchanged *)
+(* the State operations, and a write that leaves the observation unchanged *)
 Local Abbreviation SMS := (DSN LT St).
 
 Definition sy_st (a : sname) : CONT (LS (inl a)) (SMS (BS (inl a))) :=
@@ -197,7 +197,7 @@ sdop LT SN TP a.
 
 Definition sy_ou (a : oop) : CONT (LS (inr a)) (SMS (BS (inr a))) :=
 match a as a' return CONT (LS (inr a')) (SMS (BS (inr a'))) with
-| OPrint => cstC (discrete_DCPO nat) (SMS U) (ret SMS U tt)
+| OWrite => cstC (discrete_DCPO nat) (SMS U) (ret SMS U tt)
 end.
 
 Definition sy_op : forall a : SA, CONT (LS a) (SMS (BS a)) :=
@@ -229,7 +229,7 @@ Definition Q1 : CONT (DSt St U) LT :=
 Definition sinv (t : PR) (st : St) : Prop :=
 (exists n, t = sknot n) \/
 (fst st = sloop /\
- (t = srun \/ t = sbody \/ t = kprint (snd st) (scont sloop (snd st)) \/
+ (t = srun \/ t = sbody \/ t = kwrite (snd st) (scont sloop (snd st)) \/
   t = scont sloop (snd st))).
 
 Lemma sinv_ret (x : U) (st : St) : sinv (pure ST U x) st -> fonc Q1 (x, st) = bot.
@@ -270,7 +270,7 @@ destruct HI as [(m & E) | (Ep & [E | [E | [E | E]]])];
   destruct (impureC_injective ST U _ _ _ _ _ E) as [Eu Ek]. subst u k.
   apply (HR (sloop, n) (sloop, n)).
   right. split; [reflexivity | ]. right. right. left. reflexivity.
-- subst p. unfold kprint in E.
+- subst p. unfold kwrite in E.
   assert (Ea := impureC_name ST U _ _ _ _ _ _ E). subst a.
   destruct (impureC_injective ST U _ _ _ _ _ E) as [Eu Ek]. subst u k.
   apply (HR tt (sloop, n)).

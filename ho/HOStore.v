@@ -9,8 +9,8 @@ Local Abbreviation U := HO.TreeLib.U.
 Local Abbreviation stGLp := (stGL par_adm).
 Local Abbreviation stGBp := (stGB par_adm).
 
-(* output: Print takes a number *)
-Inductive oop : Type := OPrint.
+(* Writer: Write takes a number *)
+Inductive oop : Type := OWrite.
 
 Definition ouGL (a : oop) : ADM := const_adm (discrete_DCPO nat).
 Definition ouGB (a : oop) : ADM := const_adm U.
@@ -35,8 +35,8 @@ Local Abbreviation LabS := (Lab SA LT D).
 Local Abbreviation PosS := (Pos SA BT).
 Local Abbreviation pos := (sg SA (fun a => BT a)).
 
-(* output trees, and the state transformer over them, the store as state *)
-Local Abbreviation MO := (Compat.itree_monad OutSig).
+(* trees over the Writer signature, and the state transformer over them, the store as state *)
+Local Abbreviation MO := (Compat.itree_monad WriterSig).
 Definition SMO : MONAD := DSM MO TT.
 Local Abbreviation DS := (fun X : DCPO => PROD_DCPO X TT).
 
@@ -45,28 +45,28 @@ Definition st_hd (a : sname) :
 CONT (LT (inl a)) (SMO (BT (inl a))) :=
 state_hd par_adm TP MO a.
 
-(* output: Print prints, the state unchanged *)
-Lemma printS_cont (n : nat) :
+(* Writer: Write writes, the state unchanged *)
+Lemma writeS_cont (n : nat) :
 is_continuous (P1 := TT) (P2 := MO (DS U))
-  (fun s => print (DS U) n (pure OutSig (DS U) (tt, s))).
+  (fun s => write (DS U) n (pure WriterSig (DS U) (tt, s))).
 Proof.
 exact (comp_is_continuous (P1 := TT) (P2 := MO (DS U)) (P3 := MO (DS U))
-  (print (DS U) n) (fun s => pure OutSig (DS U) (tt, s))
-  (print_continuous (DS U) n)
+  (write (DS U) n) (fun s => pure WriterSig (DS U) (tt, s))
+  (write_continuous (DS U) n)
   (comp_is_continuous (P1 := TT) (P2 := DS U) (P3 := MO (DS U))
-     (pure OutSig (DS U)) (fun s => (tt, s)) (pure_is_continuous OutSig (DS U))
+     (pure WriterSig (DS U)) (fun s => (tt, s)) (pure_is_continuous WriterSig (DS U))
      (@is_continuous_pair_snd TT U tt))).
 Qed.
 
-Definition printS (n : nat) : SMO U :=
+Definition writeS (n : nat) : SMO U :=
 @Build_CONT TT (MO (DS U))
-  (fun s => print (DS U) n (pure OutSig (DS U) (tt, s))) (printS_cont n).
+  (fun s => write (DS U) n (pure WriterSig (DS U) (tt, s))) (writeS_cont n).
 
 Definition ou_hd (a : oop) :
 CONT (LT (inr a)) (SMO (BT (inr a))) :=
 match a as a' return CONT (LT (inr a')) (SMO (BT (inr a'))) with
-| OPrint => @Build_CONT (discrete_DCPO nat) (SMO U) printS
-    (@from_discrete_cont nat (SMO U) printS)
+| OWrite => @Build_CONT (discrete_DCPO nat) (SMO U) writeS
+    (@from_discrete_cont nat (SMO U) writeS)
 end.
 
 (* running a program: the pair of the two interpretations *)
@@ -80,8 +80,8 @@ fonc (runM D m : CONT TT (MO (DS D))) s.
 Definition getK (k : CONT TT PR) : PR := impureC ST D (inl Get) tt k.
 Definition putK (p : TT) (m : PR) : PR :=
 impureC ST D (inl Put) p (cstC U PR m).
-Definition printK (n : nat) (m : PR) : PR :=
-impureC ST D (inr OPrint) n (cstC U PR m).
+Definition writeK (n : nat) (m : PR) : PR :=
+impureC ST D (inr OWrite) n (cstC U PR m).
 
 Local Abbreviation hd := (sum_hd sname oop stGLp stGBp ouGL ouGB D SMO st_hd ou_hd).
 Local Abbreviation runC := (interp SA FLT FBT SMO hd D).
@@ -95,7 +95,7 @@ exact (interp_mor_vis SA FLT FBT SMO hd D a u k).
 Qed.
 
 (* the equations of run *)
-Lemma run_bot (s : TT) : run (fbot ST D) s = fbot OutSig (DS D).
+Lemma run_bot (s : TT) : run (fbot ST D) s = fbot WriterSig (DS D).
 Proof.
 unfold run.
 etransitivity; [exact (f_equal (fun c : CONT TT (MO (DS D)) => fonc c s)
@@ -103,7 +103,7 @@ etransitivity; [exact (f_equal (fun c : CONT TT (MO (DS D)) => fonc c s)
 Qed.
 
 Lemma run_pure (x : D) (s : TT) :
-run (pure ST D x) s = pure OutSig (DS D) (x, s).
+run (pure ST D x) s = pure WriterSig (DS D) (x, s).
 Proof.
 unfold run.
 etransitivity; [exact (f_equal (fun c : CONT TT (MO (DS D)) => fonc c s)
@@ -131,20 +131,20 @@ rewrite (ret_left MO). reflexivity.
 Qed.
 
 
-Lemma run_print (n : nat) (m : PR) (s : TT) :
-run (printK n m) s = print (DS D) n (run m s).
+Lemma run_write (n : nat) (m : PR) (s : TT) :
+run (writeK n m) s = write (DS D) n (run m s).
 Proof.
-unfold run, printK.
+unfold run, writeK.
 etransitivity; [exact (f_equal (fun c : CONT TT (MO (DS D)) => fonc c s)
-  (runM_node (inr OPrint) n (cstC U PR m))) | ].
-cbn [bind SMO DSM dbind fonc sum_hd ou_hd printS].
+  (runM_node (inr OWrite) n (cstC U PR m))) | ].
+cbn [bind SMO DSM dbind fonc sum_hd ou_hd writeS].
 set (K := unc MO TT U D (ccomp runC (cstC U PR m))).
-change (@Compat.fbind OutSig (DS U) (DS D)
-  (print (DS U) n (pure OutSig (DS U) (tt, s))) K =
-  print (DS D) n (fonc (runM D m : CONT TT (MO (DS D))) s)).
-unfold print. rewrite Cases.fbind_impureC.
+change (@Compat.fbind WriterSig (DS U) (DS D)
+  (write (DS U) n (pure WriterSig (DS U) (tt, s))) K =
+  write (DS D) n (fonc (runM D m : CONT TT (MO (DS D))) s)).
+unfold write. rewrite Cases.fbind_impureC.
 f_equal. apply CONT_equal. extensionality b.
-change (@Compat.fbind OutSig (DS U) (DS D) (pure OutSig (DS U) (tt, s)) K =
+change (@Compat.fbind WriterSig (DS U) (DS D) (pure WriterSig (DS U) (tt, s)) K =
   fonc (runM D m : CONT TT (MO (DS D))) s).
 rewrite Compat.fbind_pure. reflexivity.
 Qed.
@@ -196,11 +196,11 @@ Local Abbreviation evalL := (fun phi : CONT PR SMD =>
 
 (* one step of run keeps the knot undefined *)
 Lemma knot_step (it : CONT PR SMD) :
-evalL it = fbot OutSig (DS D) -> evalL (FS it) = fbot OutSig (DS D).
+evalL it = fbot WriterSig (DS D) -> evalL (FS it) = fbot WriterSig (DS D).
 Proof.
 intro IH.
 change (fonc (step_fun SA FLT FBT D SMD GA it run_stored : CONT TT (MO (DS D))) loop =
-  fbot OutSig (DS D)).
+  fbot WriterSig (DS D)).
 unfold step_fun, gs. cbn [fst snd].
 unfold run_stored, getK.
 rewrite rootS.
@@ -208,17 +208,17 @@ change (bind MO (DS TT) (DS D) (ret MO (DS TT) (loop, loop))
   (unc MO TT TT D
      (ccomp
         (kids SA FLT FBT D SMD it (impureC ST D (inl Get) tt (idC TT)))
-        (sgC SA BT (inl Get)))) = fbot OutSig (DS D)).
+        (sgC SA BT (inl Get)))) = fbot WriterSig (DS D)).
 rewrite (ret_left MO).
 change (fonc (fonc it
   (Kid SA FLT FBT D
      (impureC ST D (inl Get) tt (idC TT)) (pos (inl Get) loop))
-  : CONT TT (MO (DS D))) loop = fbot OutSig (DS D)).
+  : CONT TT (MO (DS D))) loop = fbot WriterSig (DS D)).
 rewrite (kidS (inl Get) tt (idC TT) loop).
 rewrite as_tree_loop. exact IH.
 Qed.
 
-Theorem run_loop : run run_stored loop = fbot OutSig (DS D).
+Theorem run_loop : run run_stored loop = fbot WriterSig (DS D).
 Proof.
 assert (HF : is_continuous (P1 := CONT_DCPO PR SMD) (P2 := MO (DS D))
   (fun phi : CONT PR SMD => evalL phi)).
@@ -228,9 +228,9 @@ assert (HF : is_continuous (P1 := CONT_DCPO PR SMD) (P2 := MO (DS D))
     (fun phi : CONT PR SMD => fonc phi run_stored)
     (eval_at_continuous TT (MO (DS D)) loop)
     (eval_at_continuous PR SMD run_stored)). }
-change (evalL (ffix (X := CONT_CPO TC YC) FS) = fbot OutSig (DS D)).
+change (evalL (ffix (X := CONT_CPO TC YC) FS) = fbot WriterSig (DS D)).
 apply (ffix_ind (X := CONT_CPO TC YC) FS
-  (fun phi : CONT PR SMD => evalL phi = fbot OutSig (DS D))).
+  (fun phi : CONT PR SMD => evalL phi = fbot WriterSig (DS D))).
 - apply continuous_implies_monotonic. apply fold_step_continuous.
 - exact (admissible_eq_bot (X := CONT_DCPO PR SMD)
     (Y := (MO (DS D))) _ HF).
@@ -251,7 +251,7 @@ exact (impureC_not_fbot ST D (inl Get) tt _ (eq_sym E)).
 Qed.
 
 (* the knot is undefined, from every store *)
-Theorem knot_undefined (s : TT) : run knot s = fbot OutSig (DS D).
+Theorem knot_undefined (s : TT) : run knot s = fbot WriterSig (DS D).
 Proof.
 unfold knot. rewrite run_put. exact run_loop.
 Qed.

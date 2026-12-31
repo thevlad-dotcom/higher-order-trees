@@ -36,12 +36,12 @@ intro H. apply (proj2 (cccong_iff_ev N (ansA N) A2 GL2 GB2 (tauSO N) m1 m2)).
 intro kappa. apply CONT_equal. extensionality s. exact (H kappa s).
 Qed.
 
-(* congruence under prints *)
-Lemma cc_print (x : nat) (m1 m2 : PR) :
-cc N m1 m2 -> cc N (printK N x m1) (printK N x m2).
+(* congruence under writes *)
+Lemma cc_write (x : nat) (m1 m2 : PR) :
+cc N m1 m2 -> cc N (writeK N x m1) (writeK N x m2).
 Proof.
-intro H. unfold HOCallccKStore.printK.
-rewrite !(CallccKGen.impureC_trig N (ansA N) A2 GL2 GB2 N (inr (inr CPrint))).
+intro H. unfold HOCallccKStore.writeK.
+rewrite !(CallccKGen.impureC_trig N (ansA N) A2 GL2 GB2 N (inr (inr CWrite))).
 apply condcong_bind; [apply condcong_refl | intro u; exact H].
 Qed.
 
@@ -50,17 +50,17 @@ cc N m1 m2 -> cc N (pks k x m1) (pks k x m2).
 Proof.
 revert x. induction k as [|k IH]; intros x H; cbn [pks].
 - exact H.
-- apply cc_print. exact (IH (S x) H).
+- apply cc_write. exact (IH (S x) H).
 Qed.
 
-(* one round: print x, then re-enter with x + 1 *)
+(* one round: write x, then re-enter with x + 1 *)
 Lemma evs_loopB_step (x : nat) (kappa : CONT N R) (s : ED) :
-x < n -> evs (loopB n x) kappa s = evs (printK N x (loopB n (S x))) kappa s.
+x < n -> evs (loopB n x) kappa s = evs (writeK N x (loopB n (S x))) kappa s.
 Proof.
-intro Hx. unfold loopB. rewrite evs_putB, evs_print, evs_putB.
+intro Hx. unfold loopB. rewrite evs_putB, evs_write, evs_putB.
 change (evs (lk n x) kappa (ccomp (thrC N) (evk N (lkC n) kappa)) =
-  print N x (evs (lk n (S x)) kappa (ccomp (thrC N) (evk N (lkC n) kappa)))).
-unfold lk at 1. rewrite evs_print. apply Nat.ltb_lt in Hx. rewrite Hx. f_equal.
+  write N x (evs (lk n (S x)) kappa (ccomp (thrC N) (evk N (lkC n) kappa)))).
+unfold lk at 1. rewrite evs_write. apply Nat.ltb_lt in Hx. rewrite Hx. f_equal.
 apply (evs_get_esc N (lkC n) (S x) (resume x) (fret ST N) kappa).
 intro e. symmetry. exact (@fbind_fret_right ST N _).
 Qed.
@@ -71,7 +71,7 @@ x + k = n -> evs (loopB n x) kappa s = evs (pks k x (loopB n n)) kappa s.
 Proof.
 revert x s. induction k as [|k IH]; intros x s Hx.
 - rewrite Nat.add_0_r in Hx. subst x. reflexivity.
-- cbn [pks]. rewrite (evs_loopB_step x) by lia. rewrite !evs_print.
+- cbn [pks]. rewrite (evs_loopB_step x) by lia. rewrite !evs_write.
   f_equal. apply IH. lia.
 Qed.
 
@@ -84,21 +84,21 @@ Qed.
 
 (* the last round, followed by a put of f *)
 Lemma last_forget (f : ED) :
-cc N (fbind (loopB n n) (putRet N f)) (printK N n (putK N f (pure ST N n))).
+cc N (fbind (loopB n n) (putRet N f)) (writeK N n (putK N f (pure ST N n))).
 Proof.
 apply cc_of_evs. intros kappa s.
 unfold loopB, callccK.
 rewrite CallccKGen.callccK_ccT, fbind_assoc, <- CallccKGen.callccK_ccT.
 change (evs (callccK N (putB N n) (kcomp N (lkC n) (putRet N f))) kappa s =
-  evs (printK N n (putK N f (pure ST N n))) kappa s).
-rewrite evs_putB, lk_putRet, !evs_print.
+  evs (writeK N n (putK N f (pure ST N n))) kappa s).
+rewrite evs_putB, lk_putRet, !evs_write.
 unfold putK. rewrite !evs_put_node. reflexivity.
 Qed.
 
 (* then storing f forgets the escape function *)
 Theorem loop_forget_cong (f : ED) :
 cc N (fbind (loop_prog n) (putRet N f))
-  (pks n 0 (printK N n (putK N f (pure ST N n)))).
+  (pks n 0 (writeK N n (putK N f (pure ST N n)))).
 Proof.
 apply condcong_trans with (m2 := fbind (pks n 0 (loopB n n)) (putRet N f)).
 - apply condcong_bind; [exact loop_cong | intro y; apply condcong_refl].

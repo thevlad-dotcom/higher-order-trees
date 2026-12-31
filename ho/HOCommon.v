@@ -15,24 +15,24 @@ apply (exp_is_continuous (P := Y) (A := X) (B := Y)).
 intro x. exact (id_is_continuous (P := Y)).
 Qed.
 
-(* output events: print a number *)
-Definition OutSig : SIG :=
+(* the Writer signature: write a number *)
+Definition WriterSig : SIG :=
 esig unit (fun _ => discrete_DCPO nat) (fun _ => U).
 
-Definition print (R : DCPO) (n : nat) (m : Compat.itree OutSig R) :
-Compat.itree OutSig R :=
-impureC OutSig R tt n (cstC U (Compat.itree OutSig R) m).
+Definition write (R : DCPO) (n : nat) (m : Compat.itree WriterSig R) :
+Compat.itree WriterSig R :=
+impureC WriterSig R tt n (cstC U (Compat.itree WriterSig R) m).
 
-Lemma print_continuous (R : DCPO) (n : nat) :
-is_continuous (P1 := Compat.itree OutSig R) (P2 := Compat.itree OutSig R)
-  (print R n).
+Lemma write_continuous (R : DCPO) (n : nat) :
+is_continuous (P1 := Compat.itree WriterSig R) (P2 := Compat.itree WriterSig R)
+  (write R n).
 Proof.
-exact (comp_is_continuous (P1 := Compat.itree OutSig R)
-  (P2 := CONT_DCPO U (Compat.itree OutSig R))
-  (P3 := Compat.itree OutSig R)
-  (impureC OutSig R tt n) (cstC U (Compat.itree OutSig R))
-  (impureC_continuous_k OutSig R tt n)
-  (cstC_continuous U (Compat.itree OutSig R))).
+exact (comp_is_continuous (P1 := Compat.itree WriterSig R)
+  (P2 := CONT_DCPO U (Compat.itree WriterSig R))
+  (P3 := Compat.itree WriterSig R)
+  (impureC WriterSig R tt n) (cstC U (Compat.itree WriterSig R))
+  (impureC_continuous_k WriterSig R tt n)
+  (cstC_continuous U (Compat.itree WriterSig R))).
 Qed.
 
 (* the Syracuse step *)

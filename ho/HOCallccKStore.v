@@ -5,7 +5,7 @@ Unset Implicit Arguments.
 
 Local Abbreviation U := HO.TreeLib.U.
 
-(* call/cc, a store of escape functions, and output: a sum of three effects *)
+(* call/cc, a store of escape functions, and Writer: a sum of three effects *)
 Section CallccStore.
 
 (* the values returned by programs *)
@@ -14,7 +14,7 @@ Variable D : DCPO.
 (* stored functions: from values to programs *)
 Definition escA : PADM := fun_padm (const_adm D) par_padm.
 
-Local Abbreviation OUT := (Compat.itree OutSig D).
+Local Abbreviation OUT := (Compat.itree WriterSig D).
 
 (* a store of escape functions: State whose states are functions from values to programs *)
 Definition sGL : sname -> ADM := stGL escA.
@@ -23,7 +23,7 @@ Definition sGB : sname -> ADM := stGB escA.
 (* results: from stores to output trees *)
 Definition ansA : PADM := fun_padm escA (const_padm (OUTP D)).
 
-(* the other operations: the store and the output *)
+(* the other operations: the store and Writer *)
 Local Abbreviation A2 := (sname + pop)%type.
 Local Abbreviation GL2 := (GL12 sname pop sGL pGL).
 Local Abbreviation GB2 := (GB12 sname pop sGB pGB).
@@ -47,13 +47,13 @@ Local Abbreviation RF := (CONT_DCPO ED OUT).
 Local Abbreviation KD := (CONT_DCPO D R).
 Local Abbreviation CMS := (NR D ansA A2 GL2 GB2).
 
-(* printing, on results *)
-Definition printC (n : nat) : CONT OUT OUT :=
-@Build_CONT OUT OUT (print D n) (print_continuous D n).
+(* writing, on results *)
+Definition writeC (n : nat) : CONT OUT OUT :=
+@Build_CONT OUT OUT (write D n) (write_continuous D n).
 
 Definition prR (n : nat) : CONT R R :=
-@Build_CONT R R (fun X : CONT ED OUT => ccomp (printC n) X)
-  (ccomp_continuous_arg ED OUT OUT (printC n)).
+@Build_CONT R R (fun X : CONT ED OUT => ccomp (writeC n) X)
+  (ccomp_continuous_arg ED OUT OUT (writeC n)).
 
 (* the result X run from the store e, whatever the current store *)
 Definition putv (X : CONT ED OUT) (e : CONT D TT) : CONT ED OUT :=
@@ -116,8 +116,8 @@ Qed.
 Definition getM1 (_ : unit) : CONT (CONT_DCPO ED R) R :=
 @Build_CONT (CONT_DCPO ED R) R getv getv_continuous.
 
-(* Print in the continuation monad: print, then continue *)
-Definition printM1 (n : nat) : CONT (CONT_DCPO U R) R :=
+(* Write in the continuation monad: write, then continue *)
+Definition writeM1 (n : nat) : CONT (CONT_DCPO U R) R :=
 @Build_CONT (CONT_DCPO U R) R (fun c : CONT U R => fonc (prR n) (fonc c tt))
   (comp_is_continuous (P1 := CONT_DCPO U R) (P2 := R) (P3 := R)
      (fonc (prR n)) (fun c : CONT U R => fonc c tt) (cont (prR n))
@@ -134,13 +134,13 @@ match a as a' return
     (@from_discrete_cont unit (CONT_DCPO (CONT_DCPO ED R) R) getM1)
 end.
 
-(* the interpretation of the output *)
+(* the interpretation of Writer *)
 Definition tauO (a : pop) :
 CONT (LT (inr (inr a))) (CMS (BT (inr (inr a)))) :=
 match a as a' return
   CONT (LT (inr (inr a'))) (CMS (BT (inr (inr a')))) with
-| CPrint => @Build_CONT (discrete_DCPO nat) (CONT_DCPO (CONT_DCPO U R) R)
-    printM1 (@from_discrete_cont nat (CONT_DCPO (CONT_DCPO U R) R) printM1)
+| CWrite => @Build_CONT (discrete_DCPO nat) (CONT_DCPO (CONT_DCPO U R) R)
+    writeM1 (@from_discrete_cont nat (CONT_DCPO (CONT_DCPO U R) R) writeM1)
 end.
 
 (* the pair of the two interpretations *)
@@ -171,8 +171,8 @@ Definition putK (e : CONT D TT) (m : PR) : PR :=
 impureC ST D (inr (inl Put)) e (cstC U PR m).
 Definition getK (k : CONT ED PR) : PR :=
 impureC ST D (inr (inl Get)) tt k.
-Definition printK (n : nat) (m : PR) : PR :=
-impureC ST D (inr (inr CPrint)) n (cstC U PR m).
+Definition writeK (n : nat) (m : PR) : PR :=
+impureC ST D (inr (inr CWrite)) n (cstC U PR m).
 
 (* the equations of ev *)
 Lemma ev_fbot (kappa : CONT D R) : ev (fbot ST D) kappa = @bot R.
@@ -192,17 +192,17 @@ Proof.
 exact (CallccKGen.ev_abort_node D ansA A2 GL2 GB2 tauSO o k kappa).
 Qed.
 
-Lemma ev_print_node (n : nat) (k : CONT U PR) (kappa : CONT D R) :
-ev (impureC ST D (inr (inr CPrint)) n k) kappa =
+Lemma ev_write_node (n : nat) (k : CONT U PR) (kappa : CONT D R) :
+ev (impureC ST D (inr (inr CWrite)) n k) kappa =
 fonc (prR n) (ev (fonc k tt) kappa).
 Proof.
-exact (CallccKGen.ev_E_node D ansA A2 GL2 GB2 tauSO (inr CPrint) n k kappa).
+exact (CallccKGen.ev_E_node D ansA A2 GL2 GB2 tauSO (inr CWrite) n k kappa).
 Qed.
 
-Lemma evs_print (n : nat) (m : PR) (kappa : CONT D R) (s : CONT D TT) :
-evs (printK n m) kappa s = print D n (evs m kappa s).
+Lemma evs_write (n : nat) (m : PR) (kappa : CONT D R) (s : CONT D TT) :
+evs (writeK n m) kappa s = write D n (evs m kappa s).
 Proof.
-unfold evs, printK. rewrite ev_print_node. reflexivity.
+unfold evs, writeK. rewrite ev_write_node. reflexivity.
 Qed.
 
 (* Put continues from the new store *)
@@ -239,7 +239,7 @@ Proof.
 exact (CallccKGen.ev_bind D ansA A2 GL2 GB2 tauSO m g kappa).
 Qed.
 
-(* ev is the pair of the interpretations of call/cc, the store, the output *)
+(* ev is the pair of the interpretations of call/cc, the store, Writer *)
 Definition evM : MONAD_MORPHISM (G_monad SA GL GB D) CMS :=
 CallccKGen.evM D ansA A2 GL2 GB2 tauSO.
 
@@ -261,46 +261,46 @@ Proof.
 exact (CallccKGen.evM_E D ansA A2 GL2 GB2 tauSO (inl Get) tt).
 Qed.
 
-Theorem evM_print (n : nat) :
-evM U (trigger SA FLT FBT (inr (inr CPrint)) n) = printM1 n.
+Theorem evM_write (n : nat) :
+evM U (trigger SA FLT FBT (inr (inr CWrite)) n) = writeM1 n.
 Proof.
-exact (CallccKGen.evM_E D ansA A2 GL2 GB2 tauSO (inr CPrint) n).
+exact (CallccKGen.evM_E D ansA A2 GL2 GB2 tauSO (inr CWrite) n).
 Qed.
 
-(* the output operations, as operations of the programs *)
-Definition hdO (a : sA OutSig) :
-CONT (sL OutSig a) (G_monad SA GL GB D (sB OutSig a)) :=
-@Build_CONT (sL OutSig a) (G_monad SA GL GB D (sB OutSig a))
-  (trigger SA FLT FBT (inr (inr CPrint)))
-  (@trigger_continuous SA FLT FBT (inr (inr CPrint))).
+(* the Writer operations, as operations of the programs *)
+Definition hdO (a : sA WriterSig) :
+CONT (sL WriterSig a) (G_monad SA GL GB D (sB WriterSig a)) :=
+@Build_CONT (sL WriterSig a) (G_monad SA GL GB D (sB WriterSig a))
+  (trigger SA FLT FBT (inr (inr CWrite)))
+  (@trigger_continuous SA FLT FBT (inr (inr CWrite))).
 
 (* the injection of the output trees into the programs *)
-Definition injO : MONAD_MORPHISM (Compat.itree_monad OutSig) (G_monad SA GL GB D) :=
-interp_mor (sA OutSig) (sLf OutSig) (sBf OutSig) (G_monad SA GL GB D) hdO.
+Definition injO : MONAD_MORPHISM (Compat.itree_monad WriterSig) (G_monad SA GL GB D) :=
+interp_mor (sA WriterSig) (sLf WriterSig) (sBf WriterSig) (G_monad SA GL GB D) hdO.
 
-Definition injOC (A : DCPO) : CONT (Compat.itree OutSig A) (Compat.itree ST A) :=
-HO.Free.interp (sA OutSig) (sLf OutSig) (sBf OutSig) (G_monad SA GL GB D) hdO A.
+Definition injOC (A : DCPO) : CONT (Compat.itree WriterSig A) (Compat.itree ST A) :=
+HO.Free.interp (sA WriterSig) (sLf WriterSig) (sBf WriterSig) (G_monad SA GL GB D) hdO A.
 
-Lemma injO_bot (A : DCPO) : injO A (fbot OutSig A) = fbot ST A.
+Lemma injO_bot (A : DCPO) : injO A (fbot WriterSig A) = fbot ST A.
 Proof.
-exact (interp_strict (sA OutSig) (sLf OutSig) (sBf OutSig) (G_monad SA GL GB D)
+exact (interp_strict (sA WriterSig) (sLf WriterSig) (sBf WriterSig) (G_monad SA GL GB D)
   hdO A).
 Qed.
 
-Lemma injO_pure (A : DCPO) (y : A) : injO A (pure OutSig A y) = pure ST A y.
+Lemma injO_pure (A : DCPO) (y : A) : injO A (pure WriterSig A y) = pure ST A y.
 Proof.
-exact (interp_ret (sA OutSig) (sLf OutSig) (sBf OutSig) (G_monad SA GL GB D)
+exact (interp_ret (sA WriterSig) (sLf WriterSig) (sBf WriterSig) (G_monad SA GL GB D)
   hdO A y).
 Qed.
 
-Lemma injO_node (A : DCPO) (n : nat) (k : CONT U (Compat.itree OutSig A)) :
-injO A (impureC OutSig A tt n k) =
-impureC ST A (inr (inr CPrint)) n (ccomp (injOC A) k).
+Lemma injO_node (A : DCPO) (n : nat) (k : CONT U (Compat.itree WriterSig A)) :
+injO A (impureC WriterSig A tt n k) =
+impureC ST A (inr (inr CWrite)) n (ccomp (injOC A) k).
 Proof.
 etransitivity;
-  [exact (interp_mor_vis (sA OutSig) (sLf OutSig) (sBf OutSig)
+  [exact (interp_mor_vis (sA WriterSig) (sLf WriterSig) (sBf WriterSig)
      (G_monad SA GL GB D) hdO A tt n k) | ].
-symmetry. exact (CallccKGen.impureC_trig D ansA A2 GL2 GB2 A (inr (inr CPrint))
+symmetry. exact (CallccKGen.impureC_trig D ansA A2 GL2 GB2 A (inr (inr CWrite))
   n (ccomp (injOC A) k)).
 Qed.
 
@@ -323,60 +323,60 @@ CONT A OUT :=
   (comp_is_continuous (P1 := A) (P2 := PR) (P3 := OUT)
      (fun m => evs m kappa s) (fonc k) (evs_cont kappa s) (cont k)).
 
-Lemma evs_print_node (n : nat) (k : CONT U PR) (kappa : CONT D R)
+Lemma evs_write_node (n : nat) (k : CONT U PR) (kappa : CONT D R)
 (s : CONT D TT) :
-evs (impureC ST D (inr (inr CPrint)) n k) kappa s =
-print D n (evs (fonc k tt) kappa s).
+evs (impureC ST D (inr (inr CWrite)) n k) kappa s =
+write D n (evs (fonc k tt) kappa s).
 Proof.
-unfold evs. rewrite ev_print_node. reflexivity.
+unfold evs. rewrite ev_write_node. reflexivity.
 Qed.
 
-(* an output tree prints, and passes the store unchanged to its continuation *)
-Theorem evs_injO (A : DCPO) (a : Compat.itree OutSig A) (k : CONT A PR)
+(* an output tree writes, and passes the store unchanged to its continuation *)
+Theorem evs_injO (A : DCPO) (a : Compat.itree WriterSig A) (k : CONT A PR)
 (kappa : CONT D R) (s : CONT D TT) :
 evs (fbind (injO A a) k) kappa s = fbind a (evsk A k kappa s).
 Proof.
 revert a.
-apply (itree_eq_ind OutSig A OUT
+apply (itree_eq_ind WriterSig A OUT
   (fun a => evs (fbind (injO A a) k) kappa s)
   (fun a => fbind a (evsk A k kappa s))).
-- exact (comp_is_continuous (P1 := Compat.itree OutSig A) (P2 := PR)
+- exact (comp_is_continuous (P1 := Compat.itree WriterSig A) (P2 := PR)
     (P3 := OUT) (fun m => evs m kappa s) (fun a => fbind (fonc (injOC A) a) k)
     (evs_cont kappa s)
-    (comp_is_continuous (P1 := Compat.itree OutSig A)
+    (comp_is_continuous (P1 := Compat.itree WriterSig A)
        (P2 := Compat.itree ST A) (P3 := PR) (fun m => fbind m k)
        (fonc (injOC A)) (@fbind_is_continuous_fst ST A D k) (cont (injOC A)))).
-- exact (@fbind_is_continuous_fst OutSig A D (evsk A k kappa s)).
+- exact (@fbind_is_continuous_fst WriterSig A D (evsk A k kappa s)).
 - rewrite injO_bot, !fbind_fbot. unfold evs. rewrite ev_fbot. reflexivity.
 - intro y. rewrite injO_pure, !fbind_pure. reflexivity.
 - intros [] n k' IH.
-  rewrite injO_node, !fbind_impureC, evs_print_node.
-  change (print D n (evs (fbind (injO A (fonc k' tt)) k) kappa s) =
-    impureC OutSig D tt n
-      (ccomp (bindC (sA OutSig) (sLf OutSig) (sBf OutSig) A D
+  rewrite injO_node, !fbind_impureC, evs_write_node.
+  change (write D n (evs (fbind (injO A (fonc k' tt)) k) kappa s) =
+    impureC WriterSig D tt n
+      (ccomp (bindC (sA WriterSig) (sLf WriterSig) (sBf WriterSig) A D
          (evsk A k kappa s)) k')).
-  rewrite IH. unfold print. f_equal.
+  rewrite IH. unfold write. f_equal.
   apply CONT_equal. extensionality u. destruct u. reflexivity.
 Qed.
 
 Lemma fbind_injO_pure (A : DCPO) (y : A) (k : CONT A PR) :
-fbind (injO A (pure OutSig A y)) k = fonc k y.
+fbind (injO A (pure WriterSig A y)) k = fonc k y.
 Proof.
 rewrite injO_pure. apply fbind_pure.
 Qed.
 
-Lemma fbind_injO_print (A : DCPO) (n : nat) (a : Compat.itree OutSig A)
+Lemma fbind_injO_write (A : DCPO) (n : nat) (a : Compat.itree WriterSig A)
 (k : CONT A PR) :
-fbind (injO A (print A n a)) k = printK n (fbind (injO A a) k).
+fbind (injO A (write A n a)) k = writeK n (fbind (injO A a) k).
 Proof.
-unfold print. rewrite injO_node, fbind_impureC. unfold printK. f_equal.
+unfold write. rewrite injO_node, fbind_impureC. unfold writeK. f_equal.
 apply CONT_equal. extensionality u. destruct u. reflexivity.
 Qed.
 
-Lemma fbind_printK (n : nat) (m : PR) (k : CONT D PR) :
-fbind (printK n m) k = printK n (fbind m k).
+Lemma fbind_writeK (n : nat) (m : PR) (k : CONT D PR) :
+fbind (writeK n m) k = writeK n (fbind m k).
 Proof.
-unfold printK. rewrite fbind_impureC. f_equal.
+unfold writeK. rewrite fbind_impureC. f_equal.
 apply CONT_equal. extensionality u. destruct u. reflexivity.
 Qed.
 
@@ -446,7 +446,7 @@ End CallccStore.
 Section Loop.
 
 Local Abbreviation N := (discrete_DCPO nat).
-Local Abbreviation OUT := (Compat.itree OutSig N).
+Local Abbreviation OUT := (Compat.itree WriterSig N).
 Local Abbreviation A2 := (sname + pop)%type.
 Local Abbreviation GL2 := (GL12 sname pop (sGL N) pGL).
 Local Abbreviation GB2 := (GB12 sname pop (sGB N) pGB).
@@ -464,7 +464,7 @@ Local Abbreviation KD := (CONT_DCPO N R).
 
 (* the final continuation: return the value, whatever the store *)
 Definition kap0 : CONT N R :=
-@Build_CONT N R (fun x : nat => cstC ED OUT (pure OutSig N x))
+@Build_CONT N R (fun x : nat => cstC ED OUT (pure WriterSig N x))
   (@from_discrete_cont nat R _).
 
 (* the body of Callcc: store d |-> abort (k d), return 0 *)
@@ -490,14 +490,14 @@ Definition resume (x : nat) : CONT ED PR :=
 (* the bound of the loop *)
 Variable n : nat.
 
-(* print x; below n, call the stored escape function on x + 1 *)
+(* write x; below n, call the stored escape function on x + 1 *)
 Definition lk (x : nat) : PR :=
-printK N x (if x <? n then getK N (resume x) else pure ST N x).
+writeK N x (if x <? n then getK N (resume x) else pure ST N x).
 
 Definition lkC : CONT N PR :=
 @Build_CONT N PR lk (@from_discrete_cont nat PR lk).
 
-(* x <- callcc (fun k => put (abort o k); return 0); print x; ... *)
+(* x <- callcc (fun k => put (abort o k); return 0); write x; ... *)
 Definition loop_prog : PR := callccK N lbodyC lkC.
 
 Definition kap1 : CONT N R := evk N lkC kap0.
@@ -518,51 +518,51 @@ Qed.
 
 Lemma lk_step (x : nat) :
 x < n ->
-evs N (lk x) kap0 esc1 = print N x (evs N (lk (S x)) kap0 esc1).
+evs N (lk x) kap0 esc1 = write N x (evs N (lk (S x)) kap0 esc1).
 Proof.
-intro H. unfold lk at 1. rewrite evs_print.
+intro H. unfold lk at 1. rewrite evs_write.
 apply Nat.ltb_lt in H. rewrite H. now rewrite jump.
 Qed.
 
-Lemma lk_end : evs N (lk n) kap0 esc1 = print N n (pure OutSig N n).
+Lemma lk_end : evs N (lk n) kap0 esc1 = write N n (pure WriterSig N n).
 Proof.
-unfold lk. rewrite evs_print. rewrite Nat.ltb_irrefl.
+unfold lk. rewrite evs_write. rewrite Nat.ltb_irrefl.
 unfold evs. rewrite ev_pure. reflexivity.
 Qed.
 
-(* the output that prints x, x + 1, ..., x + k - 1, then o *)
+(* the output that writes x, x + 1, ..., x + k - 1, then o *)
 Fixpoint pouts (k x : nat) (o : OUT) : OUT :=
-match k with 0 => o | S k' => print N x (pouts k' (S x) o) end.
+match k with 0 => o | S k' => write N x (pouts k' (S x) o) end.
 
 (* the same, as a program *)
 Fixpoint pks (k x : nat) (m : PR) : PR :=
-match k with 0 => m | S k' => printK N x (pks k' (S x) m) end.
+match k with 0 => m | S k' => writeK N x (pks k' (S x) m) end.
 
 (* from x, the rounds up to n *)
 Lemma lk_rounds (k x : nat) :
-x + k = n -> evs N (lk x) kap0 esc1 = pouts k x (print N n (pure OutSig N n)).
+x + k = n -> evs N (lk x) kap0 esc1 = pouts k x (write N n (pure WriterSig N n)).
 Proof.
 revert x. induction k as [|k IH]; intros x Hx.
 - rewrite Nat.add_0_r in Hx. subst x. exact lk_end.
 - rewrite (lk_step x) by lia. cbn [pouts]. f_equal. apply IH. lia.
 Qed.
 
-(* the program prints 0, 1, ..., n and returns n, from every store *)
+(* the program writes 0, 1, ..., n and returns n, from every store *)
 Theorem loop_prog_out (s : CONT N TT) :
-evs N loop_prog kap0 s = pouts n 0 (print N n (pure OutSig N n)).
+evs N loop_prog kap0 s = pouts n 0 (write N n (pure WriterSig N n)).
 Proof.
 unfold evs, loop_prog. rewrite ev_callcc.
 change (evs N (putK N esc1 (pure ST N 0)) kap1 s =
-  pouts n 0 (print N n (pure OutSig N n))).
+  pouts n 0 (write N n (pure WriterSig N n))).
 unfold putK. rewrite evs_put_node.
 change (evs N (pure ST N 0) kap1 esc1 =
-  pouts n 0 (print N n (pure OutSig N n))).
+  pouts n 0 (write N n (pure WriterSig N n))).
 unfold evs. rewrite ev_pure.
-change (evs N (lk 0) kap0 esc1 = pouts n 0 (print N n (pure OutSig N n))).
+change (evs N (lk 0) kap0 esc1 = pouts n 0 (write N n (pure WriterSig N n))).
 apply lk_rounds. reflexivity.
 Qed.
 
-(* x <- callcc (fun k => put (abort o k); return y); print x; ... *)
+(* x <- callcc (fun k => put (abort o k); return y); write x; ... *)
 Definition loopB (y : nat) : PR := callccK N (putB N y) lkC.
 
 Lemma loop_prog_B : loop_prog = loopB 0.
@@ -575,14 +575,14 @@ fbind (pks k x m) g = pks k x (fbind m g).
 Proof.
 revert x. induction k as [|k IH]; intro x; cbn [pks].
 - reflexivity.
-- rewrite fbind_printK, IH. reflexivity.
+- rewrite fbind_writeK, IH. reflexivity.
 Qed.
 
 Lemma lk_putRet (f : CONT N TT) :
-fonc (kcomp N lkC (putRet N f)) n = printK N n (putK N f (pure ST N n)).
+fonc (kcomp N lkC (putRet N f)) n = writeK N n (putK N f (pure ST N n)).
 Proof.
-change (fbind (lk n) (putRet N f) = printK N n (putK N f (pure ST N n))).
-unfold lk. rewrite Nat.ltb_irrefl. rewrite fbind_printK, fbind_pure.
+change (fbind (lk n) (putRet N f) = writeK N n (putK N f (pure ST N n))).
+unfold lk. rewrite Nat.ltb_irrefl. rewrite fbind_writeK, fbind_pure.
 reflexivity.
 Qed.
 
@@ -591,11 +591,11 @@ Lemma evk_putRet_kap0 (f : CONT N TT) : evk N (putRet N f) kap0 = kap0.
 Proof.
 apply CONT_equal. extensionality v.
 change (@eq (CONT ED OUT) (ev N (putK N f (pure ST N v)) kap0)
-  (cstC ED OUT (pure OutSig N v))).
+  (cstC ED OUT (pure WriterSig N v))).
 apply CONT_equal. extensionality s.
-change (evs N (putK N f (pure ST N v)) kap0 s = pure OutSig N v).
+change (evs N (putK N f (pure ST N v)) kap0 s = pure WriterSig N v).
 unfold putK. rewrite evs_put_node.
-change (evs N (pure ST N v) kap0 f = pure OutSig N v).
+change (evs N (pure ST N v) kap0 f = pure WriterSig N v).
 unfold evs. rewrite ev_pure. reflexivity.
 Qed.
 
@@ -604,7 +604,7 @@ evs N (pks k x m) kap0 s = pouts k x (evs N m kap0 s).
 Proof.
 revert x. induction k as [|k IH]; intro x; cbn [pks pouts].
 - reflexivity.
-- rewrite evs_print, IH. reflexivity.
+- rewrite evs_write, IH. reflexivity.
 Qed.
 
 End Loop.

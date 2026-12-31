@@ -51,7 +51,7 @@ Section Counterexample.
 Variable D : DCPO.
 Variable d0 : D.
 
-Local Abbreviation OUT := (Compat.itree OutSig D).
+Local Abbreviation OUT := (Compat.itree WriterSig D).
 Local Abbreviation A2 := (sname + pop)%type.
 Local Abbreviation GL2 := (GL12 sname pop (sGL D) pGL).
 Local Abbreviation GB2 := (GB12 sname pop (sGB D) pGB).
@@ -113,10 +113,10 @@ exact (ret_not_le_cc _ H0).
 Qed.
 
 (* an output tree that is not the least one *)
-Lemma out_not_bot : pure OutSig D d0 <> bot.
+Lemma out_not_bot : pure WriterSig D d0 <> bot.
 Proof.
 intro H.
-assert (E := f_equal (Root (sA OutSig) (sLf OutSig) (sBf OutSig) D) H).
+assert (E := f_equal (Root (sA WriterSig) (sLf WriterSig) (sBf WriterSig) D) H).
 unfold pure, ret_tree in E. rewrite Root_NodeC, Root_bot in E. discriminate E.
 Qed.
 
@@ -127,15 +127,15 @@ exists (m : PR) (kappa : CONT D R) (s : ED),
   evs (putK eRet m) kappa s <> evs (putK eCc m) kappa s.
 Proof.
 split; [exact eRet_eCc_cong | ].
-set (X := sepC ED OUT eCc (pure OutSig D d0)).
+set (X := sepC ED OUT eCc (pure WriterSig D d0)).
 exists (pure ST D d0), (cstC D R X), eRet.
 unfold putK, HOCallccKStore.putK. rewrite !(evs_put_node D).
 change (evs (pure ST D d0) (cstC D R X) eRet <>
   evs (pure ST D d0) (cstC D R X) eCc).
 unfold evs, HOCallccKStore.evs.
 rewrite !(HOCallccKStore.ev_pure D).
-change (sep ED OUT eCc (pure OutSig D d0) eRet <>
-  sep ED OUT eCc (pure OutSig D d0) eCc).
+change (sep ED OUT eCc (pure WriterSig D d0) eRet <>
+  sep ED OUT eCc (pure WriterSig D d0) eCc).
 unfold sep.
 destruct (oracle (eRet <= eCc)) as [H | _]; [exact (False_rect _ (eRet_not_le H)) | ].
 destruct (oracle (eCc <= eCc)) as [_ | H]; [ | elim H; apply refl].

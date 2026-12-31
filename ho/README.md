@@ -315,12 +315,12 @@ may be built on the solution itself.
   (`plain`). The congruence they generate (`condcong`), its soundness for an
   interpretation that satisfies them (`condcong_sound`), and its agreement
   with `Cong.v` for equations (`mcong_condcong`, `condcong_mcong`).
-- `HOCommon.v`: constant continuous functions (`cstC`); print events
-  (`OutSig`, `print`).
+- `HOCommon.v`: constant continuous functions (`cstC`); the Writer signature
+  (`WriterSig`, `write`).
 - `HOStore.v`: the sum of two effects: a store that holds a program
   (State whose states are the programs: `Get` returns the stored
-  program, `Put` stores one) and output (`OPrint`). Each has its
-  interpretation (`st_hd`, `ou_hd`) in the state transformer over output
+  program, `Put` stores one) and Writer (`OWrite`). Each has its
+  interpretation (`st_hd`, `ou_hd`) in the state transformer over the trees of Writer
   trees, the store being the state (`SMO`); `runM` is their pair
   (`sum_interp`), and `run` runs a program from a store, with its
   equations; storing a program and running the stored one
@@ -328,20 +328,20 @@ may be built on the solution itself.
   (`knot_undefined`); the order of the solution is not equality
   (`T_not_eq_order`).
 - `HOStoreWp.v`: the store study by the logic, for any values and any
-  effect of a print, the store being the state: the store and output
+  effect of a write, the store being the state: the store and Writer
   are interpreted separately (`st_opM`, `ou_opM`) and paired (`st_op`);
-  rules for `Get`, `Put`, `OPrint` (`wpS_get`, `wpS_put`, `wpS_print`);
+  rules for `Get`, `Put`, `OWrite` (`wpS_get`, `wpS_put`, `wpS_write`);
   storing then running a program (`wp_put_run_stored`); Landin's knot
-  gives the least value (`wp_knot`); with costs, the knot printing at
+  gives the least value (`wp_knot`); with costs, the knot writing at
   each round costs infinity (`cost_pknot`).
 - `HOSyracuse.v`: the invariant rule of `dowp`, by fixed-point induction
   on the fold (`inv_dowp`); Syracuse through Landin's knot: a program
-  stored in the store prints the Syracuse sequence of a number, stores
+  stored in the store writes the Syracuse sequence of a number, stores
   the next number and runs the stored program; its partial correctness
   (`syracuse_knot`).
 - `HOSyracuseCong.v`: Syracuse through the knot is congruent to a
   recursive loop (`sknot_rloop`), by three equations of State and an
-  equation between State and output (`sy_eqn`), which the interpretation
+  equation between State and Writer (`sy_eqn`), which the interpretation
   of the logic satisfies (`sy_eqn_sound`); the stored tree is run
   through the approximations of the identity (`cstep`, `cstep_fix`,
   `eknot_round`); the loop inherits partial correctness (`rloop_one`).
@@ -368,11 +368,11 @@ may be built on the solution itself.
 - `CallccKMove.v`: equations 1 and 2 do not derive move
   (`move_not_derivable`), in a model whose call/cc satisfies them but is
   not call/cc (`SCm_not_callcc`).
-- `HOCallccK.v`: the instance with output; an early exit (`ev_example`,
+- `HOCallccK.v`: the instance with Writer; an early exit (`ev_example`,
   `run_example`); weakest preconditions (`cwp_ret`, `cwp_bind`,
-  `cwp_print`, `cwp_callcc`, `cwp_abort`).
+  `cwp_write`, `cwp_callcc`, `cwp_abort`).
 - `HOCallccKStore.v`: the instance with a store that holds an escape
-  function d |-> abort (k d), and output; the loop without recursion
+  function d |-> abort (k d), and Writer; the loop without recursion
   (`loop_prog_out`).
 - `CallccKWhile.v`: for call/cc with any other effect, a forever loop
   that runs b1, then a test, then b2, and is left by a abort to the

@@ -13,7 +13,7 @@ intro H. apply (proj2 (ccO_iff_ev D ansA A2 GL2 GB2 tauE m1 m2)).
 intro kappa. exact (CallccKGen.cc_cong_ev D ansA A2 GL2 GB2 tauE m1 m2 kappa H).
 Qed.
 
-(* early exit, with output *)
+(* early exit, with Writer *)
 Theorem example_ccO (D : DCPO) (R : CPO) (pr : nat -> CONT R R) (d0 d1 : D) :
 ccO D (const_padm R) pop pGL pGB (tauP D R pr) D
   (example D R d0 d1) (straight D R d1).

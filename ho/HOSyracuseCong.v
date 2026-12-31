@@ -79,9 +79,9 @@ Local Abbreviation cs := (cstep ST U).
 (* the operations, as trees *)
 Definition tget : itree ST St := trig ST (inl Get) tt.
 Definition tput (s : St) : itree ST U := trig ST (inl Put) s.
-Definition tprint (n : nat) : itree ST U := trig ST (inr OPrint) n.
+Definition twrite (n : nat) : itree ST U := trig ST (inr OWrite) n.
 
-(* three equations of State, and a put commutes with a print *)
+(* three equations of State, and a put commutes with a write *)
 Inductive sy_eqn : forall D : DCPO, itree ST D -> itree ST D -> Prop :=
 | sy_put_get : forall s : St,
   sy_eqn St (fbind (tput s) (cstC U (itree ST St) tget))
@@ -90,9 +90,9 @@ Inductive sy_eqn : forall D : DCPO, itree ST D -> itree ST D -> Prop :=
   sy_eqn U (fbind (tput s) (cstC U (itree ST U) (tput s'))) (tput s')
 | sy_put_bot : forall (D : DCPO) (s : St),
   sy_eqn D (fbind (tput s) (cstC U (itree ST D) (fbot ST D))) (fbot ST D)
-| sy_put_print : forall (s : St) (n : nat),
-  sy_eqn U (fbind (tput s) (cstC U (itree ST U) (tprint n)))
-    (fbind (tprint n) (cstC U (itree ST U) (tput s))).
+| sy_put_write : forall (s : St) (n : nat),
+  sy_eqn U (fbind (tput s) (cstC U (itree ST U) (twrite n)))
+    (fbind (twrite n) (cstC U (itree ST U) (tput s))).
 
 Local Abbreviation cg := (@mcong TM sy_eqn).
 
@@ -103,15 +103,15 @@ Proof.
 intros H1 H2. exact (@cong_bind TM sy_eqn D E m1 m2 f1 f2 H1 H2).
 Qed.
 
-(* a put or a print, then a bind *)
+(* a put or a write, then a bind *)
 Lemma put_tr (s : St) (m : PR) : kput s m = fbind (tput s) (cstC U PR m).
 Proof.
 exact (impureC_fbind ST U (inl Put) s (cstC U PR m)).
 Qed.
 
-Lemma print_tr (n : nat) (m : PR) : kprint n m = fbind (tprint n) (cstC U PR m).
+Lemma write_tr (n : nat) (m : PR) : kwrite n m = fbind (twrite n) (cstC U PR m).
 Proof.
-exact (impureC_fbind ST U (inr OPrint) n (cstC U PR m)).
+exact (impureC_fbind ST U (inr OWrite) n (cstC U PR m)).
 Qed.
 
 Lemma put_seq (D : DCPO) (s : St) (m : itree ST D) (k : CONT D PR) :
@@ -120,10 +120,10 @@ Proof.
 rewrite fbind_assoc, put_tr. f_equal. now apply CONT_equal.
 Qed.
 
-Lemma print_seq (D : DCPO) (n : nat) (m : itree ST D) (k : CONT D PR) :
-fbind (fbind (tprint n) (cstC U (itree ST D) m)) k = kprint n (fbind m k).
+Lemma write_seq (D : DCPO) (n : nat) (m : itree ST D) (k : CONT D PR) :
+fbind (fbind (twrite n) (cstC U (itree ST D) m)) k = kwrite n (fbind m k).
 Proof.
-rewrite fbind_assoc, print_tr. f_equal. now apply CONT_equal.
+rewrite fbind_assoc, write_tr. f_equal. now apply CONT_equal.
 Qed.
 
 (* the equations, on trees with continuations *)
@@ -153,25 +153,25 @@ Proof.
 rewrite put_tr. apply cong_eqn. exact (sy_put_bot U s).
 Qed.
 
-Lemma cg_put_print (s : St) (n : nat) (m : PR) :
-cg U (kput s (kprint n m)) (kprint n (kput s m)).
+Lemma cg_put_write (s : St) (n : nat) (m : PR) :
+cg U (kput s (kwrite n m)) (kwrite n (kput s m)).
 Proof.
-replace (kput s (kprint n m))
-  with (fbind (fbind (tput s) (cstC U (itree ST U) (tprint n))) (cstC U PR m)).
-replace (kprint n (kput s m))
-  with (fbind (fbind (tprint n) (cstC U (itree ST U) (tput s))) (cstC U PR m)).
+replace (kput s (kwrite n m))
+  with (fbind (fbind (tput s) (cstC U (itree ST U) (twrite n))) (cstC U PR m)).
+replace (kwrite n (kput s m))
+  with (fbind (fbind (twrite n) (cstC U (itree ST U) (tput s))) (cstC U PR m)).
 - apply cg_fbind; [apply cong_eqn; constructor | intro; apply cong_refl].
-- rewrite print_seq, <- put_tr. reflexivity.
-- rewrite put_seq, <- print_tr. reflexivity.
+- rewrite write_seq, <- put_tr. reflexivity.
+- rewrite put_seq, <- write_tr. reflexivity.
 Qed.
 
-Lemma cg_print (n : nat) (m m' : PR) : cg U m m' -> cg U (kprint n m) (kprint n m').
+Lemma cg_write (n : nat) (m m' : PR) : cg U m m' -> cg U (kwrite n m) (kwrite n m').
 Proof.
-intro H. rewrite !print_tr.
+intro H. rewrite !write_tr.
 apply cg_fbind; [apply cong_refl | intro; exact H].
 Qed.
 
-(* the copy step on a get, a put and a print *)
+(* the copy step on a get, a put and a write *)
 Lemma cs_get (psi : CT) (k : CONT St PR) :
 fonc (cs psi) (kget k) = kget (ccomp psi k).
 Proof.
@@ -184,10 +184,10 @@ Proof.
 unfold kput. rewrite cstep_node. f_equal. now apply CONT_equal.
 Qed.
 
-Lemma cs_print (psi : CT) (n : nat) (m : PR) :
-fonc (cs psi) (kprint n m) = kprint n (fonc psi m).
+Lemma cs_write (psi : CT) (n : nat) (m : PR) :
+fonc (cs psi) (kwrite n m) = kwrite n (fonc psi m).
 Proof.
-unfold kprint. rewrite cstep_node. f_equal. now apply CONT_equal.
+unfold kwrite. rewrite cstep_node. f_equal. now apply CONT_equal.
 Qed.
 
 (* the knot, the stored tree being run through psi *)
@@ -202,9 +202,9 @@ unfold eknot, sknot, srun. do 2 f_equal.
 apply CONT_equal. extensionality st. exact (cstep_fix ST U _).
 Qed.
 
-(* the recursive loop: print n, stop at 1, otherwise go on with the next number *)
+(* the recursive loop: write n, stop at 1, otherwise go on with the next number *)
 Definition lstep (l : NP) : NP := fun n =>
-kprint n (if Nat.eqb n 1 then kput (sloop, 1) (pure ST U tt) else l (syr n)).
+kwrite n (if Nat.eqb n 1 then kput (sloop, 1) (pure ST U tt) else l (syr n)).
 
 Definition rloop : NP := ffix (X := NP) lstep.
 
@@ -227,10 +227,10 @@ induction k as [|k IH]; intro n.
   unfold sbody. rewrite cs_get.
   eapply cong_trans; [apply cg_put_get | ].
   change (fonc (ccomp (cs (cs (cs psi))) sbodyK) (sloop, n))
-    with (fonc (cs (cs (cs psi))) (kprint n (scont sloop n))).
-  rewrite cs_print.
-  eapply cong_trans; [apply cg_put_print | ].
-  unfold lstep, scont. apply cg_print.
+    with (fonc (cs (cs (cs psi))) (kwrite n (scont sloop n))).
+  rewrite cs_write.
+  eapply cong_trans; [apply cg_put_write | ].
+  unfold lstep, scont. apply cg_write.
   destruct (Nat.eqb n 1) eqn:Hn.
   + apply Nat.eqb_eq in Hn. subst n. rewrite !cstep_pure. apply cong_refl.
   + rewrite cs_put. unfold srun. rewrite cs_get.
@@ -238,12 +238,12 @@ induction k as [|k IH]; intro n.
 Qed.
 
 
-Lemma kprint_continuous (n : nat) :
-is_continuous (P1 := PR) (P2 := PR) (kprint n).
+Lemma kwrite_continuous (n : nat) :
+is_continuous (P1 := PR) (P2 := PR) (kwrite n).
 Proof.
 exact (comp_is_continuous (P1 := PR) (P2 := CONT_DCPO U PR) (P3 := PR)
-  (impureC ST U (inr OPrint) n) (cstC U PR)
-  (impureC_continuous_k ST U (inr OPrint) n) (cstC_continuous U PR)).
+  (impureC ST U (inr OWrite) n) (cstC U PR)
+  (impureC_continuous_k ST U (inr OWrite) n) (cstC_continuous U PR)).
 Qed.
 
 Lemma lstep_continuous : is_continuous (P1 := NP) (P2 := NP) lstep.
@@ -252,14 +252,14 @@ apply (exp_is_continuous (P := NP) (A := nat) (B := PR) lstep).
 intro n. unfold lstep. destruct (Nat.eqb n 1).
 - apply (cst_is_continuous (P1 := NP) (P2 := PR)).
 - exact (comp_is_continuous (P1 := NP) (P2 := PR) (P3 := PR)
-    (kprint n) (fun l : EXP nat PR => l (syr n))
-    (kprint_continuous n) (apply_exp_cont (syr n))).
+    (kwrite n) (fun l : EXP nat PR => l (syr n))
+    (kwrite_continuous n) (apply_exp_cont (syr n))).
 Qed.
 
 (* the loop satisfies its recursive definition *)
 Lemma rloop_eq (n : nat) :
 rloop n =
-kprint n (if Nat.eqb n 1 then kput (sloop, 1) (pure ST U tt) else rloop (syr n)).
+kwrite n (if Nat.eqb n 1 then kput (sloop, 1) (pure ST U tt) else rloop (syr n)).
 Proof.
 change (rloop n = lstep rloop n).
 exact (f_equal (fun l : EXP nat PR => l n)
@@ -332,9 +332,9 @@ Proof.
 exact (dobs_trigger LT St SA FLS FBS sy_op (inl Put) s).
 Qed.
 
-Lemma dob_tprint (n : nat) : dob U (tprint n) = ret SMS U tt.
+Lemma dob_twrite (n : nat) : dob U (twrite n) = ret SMS U tt.
 Proof.
-exact (dobs_trigger LT St SA FLS FBS sy_op (inr OPrint) n).
+exact (dobs_trigger LT St SA FLS FBS sy_op (inr OWrite) n).
 Qed.
 
 Lemma dob_put_seq (D : DCPO) (s : St) (m : itree ST D) :
@@ -346,11 +346,11 @@ etransitivity; [exact (dob_seq D (inl Put) s m) | ].
 now rewrite cst_of_set.
 Qed.
 
-Lemma dob_print_seq (D : DCPO) (n : nat) (m : itree ST D) :
-dob D (fbind (tprint n) (cstC U (itree ST D) m)) = dob D m.
+Lemma dob_write_seq (D : DCPO) (n : nat) (m : itree ST D) :
+dob D (fbind (twrite n) (cstC U (itree ST D) m)) = dob D m.
 Proof.
-etransitivity; [exact (dob_seq D (inr OPrint) n m) | ].
-change (fonc (sy_op (inr OPrint)) n) with (ret SMS U tt).
+etransitivity; [exact (dob_seq D (inr OWrite) n m) | ].
+change (fonc (sy_op (inr OWrite)) n) with (ret SMS U tt).
 now rewrite (ret_left SMS).
 Qed.
 
@@ -364,7 +364,7 @@ intros [s | s s' | E s | s n].
 - rewrite dob_put_seq, !dob_tput. exact (sn_law_put_put LT SN TP s s').
 - rewrite dob_put_seq. unfold fbot. rewrite (dobs_bot LT St SA FLS FBS sy_op).
   exact (sn_law_put_bot LT SN TP E s).
-- rewrite dob_put_seq, dob_print_seq, dob_tprint, dob_tput.
+- rewrite dob_put_seq, dob_write_seq, dob_twrite, dob_tput.
   replace (of_set (SMS U) (fun _ : unit => ret SMS U tt)) with (retM SMS U).
   + now rewrite (ret_right SMS).
   + apply CONT_equal. extensionality u. now destruct u.

@@ -9,9 +9,9 @@ Local Abbreviation U := HO.TreeLib.U.
 Section StoreWp.
 
 Variable V : CPO.
-(* the effect of a print on the values *)
-Variable printV : V -> V.
-Hypothesis print_cont : is_continuous (P1 := V) (P2 := V) printV.
+(* the effect of a write on the values *)
+Variable writeV : V -> V.
+Hypothesis write_cont : is_continuous (P1 := V) (P2 := V) writeV.
 Variable D : DCPO.
 
 Local Abbreviation stGLp := (stGL par_adm).
@@ -34,43 +34,43 @@ Local Abbreviation SM := (DSN V TT).
 Local Abbreviation DS := (DSt TT).
 Local Abbreviation NM := (Logic.Continuation.N V).
 
-(* a print applies printV, the state unchanged *)
-Lemma print_cont_Q (s : TT) :
+(* a write applies writeV, the state unchanged *)
+Lemma write_cont_Q (s : TT) :
 is_continuous (P1 := QD V (DS U)) (P2 := V)
-  (fun Q : CONT (DS U) V => printV (fonc Q (tt, s))).
+  (fun Q : CONT (DS U) V => writeV (fonc Q (tt, s))).
 Proof.
-exact (comp_is_continuous (P1 := QD V (DS U)) (P2 := V) (P3 := V) printV
-  (fun Q : CONT (DS U) V => fonc Q (tt, s)) print_cont
+exact (comp_is_continuous (P1 := QD V (DS U)) (P2 := V) (P3 := V) writeV
+  (fun Q : CONT (DS U) V => fonc Q (tt, s)) write_cont
   (eval_at_continuous (DS U) V (tt, s))).
 Qed.
 
-Definition printN (s : TT) : NM (DS U) :=
-@Build_CONT (QD V (DS U)) V (fun Q : CONT (DS U) V => printV (fonc Q (tt, s)))
-  (print_cont_Q s).
+Definition writeN (s : TT) : NM (DS U) :=
+@Build_CONT (QD V (DS U)) V (fun Q : CONT (DS U) V => writeV (fonc Q (tt, s)))
+  (write_cont_Q s).
 
-Lemma printN_continuous : is_continuous (P1 := TT) (P2 := NM (DS U)) printN.
+Lemma writeN_continuous : is_continuous (P1 := TT) (P2 := NM (DS U)) writeN.
 Proof.
 apply (fonc_enough_for_cont (A := TT) (B := QD V (DS U)) (C := V)).
 apply (exp_is_continuous (P := TT) (A := CONT (DS U) V) (B := V)).
 intro Q.
-exact (comp_is_continuous (P1 := TT) (P2 := V) (P3 := V) printV
-  (fun s : TT => fonc Q (tt, s)) print_cont
+exact (comp_is_continuous (P1 := TT) (P2 := V) (P3 := V) writeV
+  (fun s : TT => fonc Q (tt, s)) write_cont
   (comp_is_continuous (P1 := TT) (P2 := DS U) (P3 := V) (fonc Q)
      (fun s => (tt, s)) (cont Q) (@is_continuous_pair_snd TT U tt))).
 Qed.
 
-Definition printM : SM U := @Build_CONT TT (NM (DS U)) printN printN_continuous.
+Definition writeM : SM U := @Build_CONT TT (NM (DS U)) writeN writeN_continuous.
 
 (* the store: the generic effects of State, Get returns the store, Put replaces it *)
 Definition st_opM (a : sname) :
 CONT (LT (inl a)) (DSN V TT (BT (inl a))) :=
 sdop V par_adm TP a.
 
-(* output *)
+(* Writer *)
 Definition ou_opM (a : oop) :
 CONT (LT (inr a)) (DSN V TT (BT (inr a))) :=
 match a as a' return CONT (LT (inr a')) (DSN V TT (BT (inr a'))) with
-| OPrint => cstC (discrete_DCPO nat) (SM U) printM
+| OWrite => cstC (discrete_DCPO nat) (SM U) writeM
 end.
 
 (* the pair of the two interpretations *)
@@ -95,11 +95,11 @@ unfold wpS, getK.
 exact (dowp_vis V TT SA FLT FBT st_op D (inl Get) tt k Q s).
 Qed.
 
-Lemma wpS_print (n : nat) (m : PR) (Q : CONT (DS D) V) (s : TT) :
-wpS (printK D n m) Q s = printV (wpS m Q s).
+Lemma wpS_write (n : nat) (m : PR) (Q : CONT (DS D) V) (s : TT) :
+wpS (writeK D n m) Q s = writeV (wpS m Q s).
 Proof.
-unfold wpS, printK.
-exact (dowp_vis V TT SA FLT FBT st_op D (inr OPrint) n (cstC U PR m) Q s).
+unfold wpS, writeK.
+exact (dowp_vis V TT SA FLT FBT st_op D (inr OWrite) n (cstC U PR m) Q s).
 Qed.
 
 (* storing q and running the stored program is running q from q *)
@@ -170,18 +170,18 @@ Proof.
 unfold knot. rewrite wpS_put. exact (wp_loop Q).
 Qed.
 
-(* Landin's knot with a print at each round *)
+(* Landin's knot with a write at each round *)
 Lemma ploop_body_cont :
 is_continuous (P1 := TT) (P2 := PR)
-  (fun p : TT => printK D 0 p).
+  (fun p : TT => writeK D 0 p).
 Proof.
 exact (comp_is_continuous (P1 := PR) (P2 := CONT_DCPO U PR) (P3 := PR)
-     (impureC ST D (inr OPrint) 0) (cstC U PR)
-     (impureC_continuous_k ST D (inr OPrint) 0) (cstC_continuous U PR)).
+     (impureC ST D (inr OWrite) 0) (cstC U PR)
+     (impureC_continuous_k ST D (inr OWrite) 0) (cstC_continuous U PR)).
 Qed.
 
 Definition ploop_body : CONT TT PR :=
-@Build_CONT TT PR (fun p : TT => printK D 0 p)
+@Build_CONT TT PR (fun p : TT => writeK D 0 p)
   ploop_body_cont.
 
 Definition ploop : TT := (getK D ploop_body).
@@ -194,17 +194,17 @@ Proof.
 unfold pknot. apply wpS_put.
 Qed.
 
-(* one round of the loop applies the effect of a print *)
+(* one round of the loop applies the effect of a write *)
 Lemma wp_ploop_round (Q : CONT (DS D) V) :
-wpS (getK D ploop_body) Q ploop = printV (wpS (getK D ploop_body) Q ploop).
+wpS (getK D ploop_body) Q ploop = writeV (wpS (getK D ploop_body) Q ploop).
 Proof.
 etransitivity; [apply wpS_get | ]. cbn [ploop_body fonc].
-etransitivity; [apply wpS_print | ]. f_equal.
+etransitivity; [apply wpS_write | ]. f_equal.
 Qed.
 
 End StoreWp.
 
-(* costs: a print costs one unit *)
+(* costs: a write costs one unit *)
 Section StoreCost.
 
 Variable D : DCPO.
@@ -221,7 +221,7 @@ exfalso. unfold er_one, er_of_R, er_plus in H. cbn in H.
 injection H as H. lra.
 Qed.
 
-(* the printing knot never stops and pays at each round: infinite cost *)
+(* the writing knot never stops and pays at each round: infinite cost *)
 Theorem cost_pknot (Q : CONT (DSt TT D) KV) (s : TT) :
 wpC (pknot D) Q s
 = er_inf.
